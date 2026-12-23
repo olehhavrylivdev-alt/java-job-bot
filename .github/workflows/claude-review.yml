@@ -1,0 +1,51 @@
+name: Claude review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+# A new push cancels the review of the previous one, so limits are not spent twice.
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Forks get no secrets on a public repository, so there is nothing to run for them.
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Review this pull request. The project is built one stage at a time from docs/plan.md,
+            and every stage has a specification in specs/NN-name/spec.md.
+
+            Check, in this order:
+            1. Each acceptance criterion of the stage spec is implemented and covered by a test.
+               Name any criterion that is not.
+            2. Correctness bugs and unhandled failures.
+            3. Security: secrets or personal data in the diff, untrusted text reaching a prompt,
+               missing authorization.
+            4. Scope: code or dependencies the specification does not ask for.
+
+            The author is learning this stack, so for each finding explain why it matters.
+            Report only problems you verified in the code. Do not comment on style.
+            Put specific findings in inline comments and finish with one short summary comment.
+          claude_args: |
+            --model claude-sonnet-5-6
+            --max-turns 30
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
