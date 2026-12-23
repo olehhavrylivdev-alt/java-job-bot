@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "attribution": {
+    "commit": "",
+    "sessionUrl": false
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh\""
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Read(profile.y*ml)",
+      "Read(profile.*.y*ml)",
+      "Read(!profile.example.yaml)",
+      "Read(*.[pP][dD][fF])",
+      "Read(*.[dD][oO][cC])",
+      "Read(*.[dD][oO][cC][xX])",
+      "Read(photo.*)",
+      "Read(*.db)",
+      "Read(data/**)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/scripts/check.sh)",
+      "mcp__*__*merge*",
+      "Bash(git reset --hard *)",
+      "Bash(git checkout .)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout * -- *)",
+      "Bash(git checkout -f *)",
+      "Bash(git checkout --force *)",
+      "Bash(git switch -f *)",
+      "Bash(git switch --force *)",
+      "Bash(git switch --discard-changes *)",
+      "PowerShell(git checkout -f *)",
+      "PowerShell(git checkout --force *)",
+      "PowerShell(git switch -f *)",
+      "PowerShell(git switch --force *)",
+      "PowerShell(git switch --discard-changes *)",
+      "Bash(git restore *)",
+      "Bash(git clean *)",
+      "Bash(git stash drop *)",
+      "Bash(git stash clear *)",
+      "Bash(git branch -D *)",
+      "Bash(git push -f *)",
+      "Bash(git push -uf *)",
+      "Bash(git push -fu *)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git push *--force*)",
+      "Bash(git push * +*)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api *merge*)",
+      "Bash(gh api *rulesets*)",
+      "Bash(gh api *protection*)",
+      "Bash(docker compose *down *-v*)",
+      "Bash(docker volume rm *)",
+      "Bash(docker volume prune *)",
+      "Bash(docker system prune *)",
+      "Bash(docker push *)",
+      "PowerShell(git reset --hard *)",
+      "PowerShell(git checkout .)",
+      "PowerShell(git checkout -- *)",
+      "PowerShell(git checkout * -- *)",
+      "PowerShell(git restore *)",
+      "PowerShell(git clean *)",
+      "PowerShell(git stash drop *)",
+      "PowerShell(git stash clear *)",
+      "PowerShell(git branch -D *)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git push -uf *)",
+      "PowerShell(git push -fu *)",
+      "PowerShell(git push * -f)",
+      "PowerShell(git push * -f *)",
+      "PowerShell(git push *--force*)",
+      "PowerShell(git push * +*)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh api *merge*)",
+      "PowerShell(gh api *rulesets*)",
+      "PowerShell(gh api *protection*)",
+      "PowerShell(docker compose *down *-v*)",
+      "PowerShell(docker volume rm *)",
+      "PowerShell(docker volume prune *)",
+      "PowerShell(docker system prune *)",
+      "PowerShell(docker push *)"
+    ]
+  }
+}

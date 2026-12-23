@@ -1,0 +1,6 @@
+# Added on top of compose.yaml by run.sh: the database lives in memory and is gone after the run.
+services:
+  postgres:
+    volumes:
+      - type: tmpfs
+        target: /var/lib/postgresql
