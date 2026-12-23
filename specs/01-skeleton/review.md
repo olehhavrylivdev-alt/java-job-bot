@@ -34,6 +34,6 @@
 | 4 | Tests passed with Compose down | passed |
 | 5 | `startsWithoutADatabaseAndReportsUp` | passed |
 | 6 | `.github/workflows/ci.yml`: `build` and `secret-scan` on [pull request #1](https://github.com/olehhavrylivdev-alt/java-job-bot/pull/1) | passed |
-| 7 | Created `.env`, `profile.yaml`, a PDF and `data/jobs.db`; `git status` showed none. `CV.PDF` checked with `git -c core.ignorecase=false check-ignore` | passed |
+| 7 | CI step `Private files stay ignored` in `ci.yml` runs `git check-ignore` on sample paths; it failed when the `profile.yaml` rule was removed | passed |
 
 The manual check and the understanding questions are in [spec.md](spec.md).
