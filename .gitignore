@@ -9,7 +9,6 @@ profile.*.yaml
 photo.*
 *.db
 data/
-!**/src/**/data/
 /out/
 
 # Build and IDE
