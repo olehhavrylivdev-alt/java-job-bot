@@ -11,7 +11,7 @@ Architecture and the reasons behind the decisions: [architecture.md](architectur
 3. **Code** in branch `stage/NN-name`: the test for a criterion first, then the implementation. One task, one commit.
 4. **Pull request** with the order in which to read the files, the reasoning behind the decisions and a "criterion → test" table.
 5. **Review.** Read the code, run the manual check and answer the stage questions in your own words. A question without an answer means going through the code together before moving on.
-6. **Merge**, tag `stage-NN`, a short ADR in `docs/adr/` if needed.
+6. **Merge** (only through a pull request with green CI, after reading the automated Claude review), tag `stage-NN`, a short ADR in `docs/adr/` if needed.
 
 If the specification turns out to be wrong during coding, the specification changes first, then the code.
 
