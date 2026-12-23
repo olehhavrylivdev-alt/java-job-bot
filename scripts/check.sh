@@ -25,4 +25,11 @@ fi
 
 echo "== Build and tests"
 # -T 1C builds the independent modules in parallel; every test still runs.
-./mvnw --batch-mode -T 1C verify
+# Reports of an earlier run would blame tests that are fixed or gone.
+rm -rf -- */target/surefire-reports
+./mvnw --batch-mode -T 1C verify || {
+  # The modules log in parallel, so repeat the failures at the end, where the Stop hook reads them.
+  echo "== Failed tests (if none are listed, the errors above say why)"
+  grep -h -A 3 -E "<<< (FAILURE|ERROR)!" */target/surefire-reports/*.txt 2> /dev/null | head -n 40 || true
+  exit 1
+}

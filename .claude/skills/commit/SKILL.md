@@ -6,7 +6,7 @@ description: Check, review and commit the current changes with a message in this
 Commit one finished task. Do not push: the repository is public, and a push cannot be taken back.
 
 1. **Look.** Run `git status` and `git diff HEAD`. On `main`, create a branch first: `stage/NN-name` for a stage, `chore/name` for anything else. If the changes hold two separate tasks, make two commits, so each one can be reviewed and reverted alone.
-2. **Stage by name.** Use `git add <path>`, not `git add .` or `-f`, so nothing private or accidental gets in. Staging comes before the review because new files are otherwise missing from the diff.
+2. **Stage by name.** Use `git add <path>`, not `git add .` or `-f`, so nothing private or accidental gets in. Staging comes before the review because new files are otherwise missing from the diff. To unstage, use `git reset -- <path>`; `git restore` is denied because it can also discard work.
 3. **Check.** Run `bash scripts/check.sh`. On Windows run it in Git Bash with `JAVA_HOME` set to a JDK 21. If it fails, fix the cause or report it. Do not commit.
 4. **Review.** Read `git diff --cached` for real names, phone numbers, emails, vacancies and keys. Then run the `code-review` skill on the staged changes and resolve the findings. If you changed anything, stage it and repeat step 3.
 5. **Commit** and show the user `git log -1 --stat`.
