@@ -2,6 +2,7 @@ package dev.jobbot.core;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import jakarta.persistence.EntityManagerFactory;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,9 @@ class CoreServiceApplicationTest {
 
     @Autowired
     Flyway flyway;
+
+    @Autowired
+    EntityManagerFactory entityManagerFactory;
 
     @Test
     void healthIsUpAndIncludesTheDatabase() {
@@ -49,5 +53,11 @@ class CoreServiceApplicationTest {
     @Test
     void aSecondMigrationRunAppliesNothing() {
         assertThat(flyway.migrate().migrationsExecuted).isZero();
+    }
+
+    @Test
+    void hibernateOnlyValidatesTheSchema() {
+        assertThat(entityManagerFactory.getProperties())
+                .containsEntry("hibernate.hbm2ddl.auto", "validate");
     }
 }
