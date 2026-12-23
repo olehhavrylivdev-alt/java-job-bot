@@ -1,0 +1,20 @@
+# Secrets and personal data
+.env
+.env.*
+!.env.example
+profile.yaml
+profile.*.yaml
+!profile.example.yaml
+*.[pP][dD][fF]
+photo.*
+*.db
+data/
+/out/
+
+# Build and IDE
+target/
+*.log
+.idea/
+*.iml
+.claude/settings.local.json
+CLAUDE.local.md
