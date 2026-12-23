@@ -20,7 +20,8 @@
 - **Spring Boot 4 has a starter per technology** (`spring-boot-starter-webmvc`, `spring-boot-starter-flyway`). Most examples online still show the Boot 3 names.
 - **Testcontainers 2 renamed things:** the artifact is `testcontainers-postgresql`, the class is `org.testcontainers.postgresql.PostgreSQLContainer`.
 - **Time zone.** The first test run failed with `invalid value for parameter "TimeZone": "Europe/Kiev"`. The JDBC driver sends the JVM zone to the server, and `postgres:18` does not know the legacy name. Services call `TimeZone.setDefault(UTC)`, tests get `-Duser.timezone=UTC` through `argLine`.
-- **`ddl-auto=validate` has nothing to validate yet.** It starts to matter at stage 5 with the first entity.
+- **`ddl-auto=validate` has nothing to validate yet.** It starts to matter at stage 5 with the first entity. Until then a test only checks that the setting is still `validate`.
+- **The application started only once.** The automated pull request review found that the second start failed with `schema "jobbot" already exists`. The tests passed because Testcontainers used the user `test` and migrated once, and the manual check never restarted the application. See the Flyway decision in [spec.md](spec.md).
 - **The ai-service test never failed first:** Actuator defaults already satisfy AC-5. It guards the criterion when dependencies are added.
 
 ## Acceptance criteria
@@ -29,10 +30,10 @@
 |---|---|---|
 | 1 | `mvnw clean verify` | passed locally |
 | 2 | `healthIsUpAndIncludesTheDatabase`, manual run against Compose (200 `UP`, database stopped: 503 `DOWN`) | passed |
-| 3 | `flywayAppliesTheFirstMigration`, `ddl-auto: validate` | passed |
+| 3 | `flywayAppliesTheFirstMigration`, `aSecondMigrationRunAppliesNothing`, `hibernateOnlyValidatesTheSchema`; three starts in a row against one database | passed |
 | 4 | Tests passed with Compose down | passed |
 | 5 | `startsWithoutADatabaseAndReportsUp` | passed |
 | 6 | `.github/workflows/ci.yml`: `build` and `secret-scan` on [pull request #1](https://github.com/olehhavrylivdev-alt/java-job-bot/pull/1) | passed |
-| 7 | Created `.env`, `profile.yaml`, a PDF and `data/jobs.db`; `git status` showed none | passed |
+| 7 | Created `.env`, `profile.yaml`, a PDF and `data/jobs.db`; `git status` showed none. `CV.PDF` checked with `git -c core.ignorecase=false check-ignore` | passed |
 
 The manual check and the understanding questions are in [spec.md](spec.md).
