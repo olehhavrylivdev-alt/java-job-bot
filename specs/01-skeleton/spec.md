@@ -31,7 +31,7 @@ java-job-bot/
 ├── compose.yaml             PostgreSQL
 ├── .github/workflows/ci.yml
 ├── .env.example
-├── CLAUDE.md                working rules: one stage, specification first, English, plain commits
+├── CLAUDE.md                project description and build command (working rules stay in the ignored CLAUDE.local.md)
 ├── docs/  specs/
 └── README.md                short: what it is and how to run it
 ```

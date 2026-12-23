@@ -32,7 +32,7 @@ docker compose up -d
 
 Health: <http://localhost:8080/actuator/health> and <http://localhost:8081/actuator/health>.
 
-The defaults work without a `.env` file. To change the database port or credentials, copy `.env.example` to `.env` for Compose and set the same `DB_*` environment variables for core-service.
+The defaults work without a `.env` file. To change the database port or credentials, copy `.env.example` to `.env` for Compose and set the same `DB_*` environment variables for core-service. PostgreSQL applies the database name, user and password only when it creates the volume. To change them later, run `docker compose down -v` first. It **deletes the database**.
 
 ## Test
 
