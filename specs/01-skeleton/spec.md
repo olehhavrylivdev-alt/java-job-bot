@@ -1,6 +1,6 @@
 # 01. Project skeleton
 
-Status: **implemented, in review** (approved 23 December 2026)
+Status: **accepted** (approved and accepted 23 December 2026)
 
 ## Why
 
