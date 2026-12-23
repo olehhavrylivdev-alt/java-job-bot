@@ -2,6 +2,7 @@ package dev.jobbot.core;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -21,6 +22,9 @@ class CoreServiceApplicationTest {
     @Autowired
     JdbcClient jdbc;
 
+    @Autowired
+    Flyway flyway;
+
     @Test
     void healthIsUpAndIncludesTheDatabase() {
         client.get().uri("/actuator/health").exchange()
@@ -36,8 +40,14 @@ class CoreServiceApplicationTest {
                 .query(Long.class).single();
         assertThat(schemas).isEqualTo(1);
 
-        var applied = jdbc.sql("select version from flyway_schema_history where success")
+        var applied = jdbc.sql("select version from public.flyway_schema_history where success")
                 .query(String.class).list();
         assertThat(applied).contains("1");
+    }
+
+    /** What happens on a restart: Flyway runs again against an already migrated database. */
+    @Test
+    void aSecondMigrationRunAppliesNothing() {
+        assertThat(flyway.migrate().migrationsExecuted).isZero();
     }
 }

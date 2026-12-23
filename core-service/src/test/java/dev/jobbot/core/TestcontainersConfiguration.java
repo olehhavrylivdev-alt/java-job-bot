@@ -8,10 +8,13 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
 
-    /** Same image as in compose.yaml. {@code @ServiceConnection} replaces the datasource settings. */
+    /**
+     * Same image and user name as in compose.yaml. The name matters: PostgreSQL searches the schema
+     * named after the user first. {@code @ServiceConnection} replaces the datasource settings.
+     */
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgres() {
-        return new PostgreSQLContainer("postgres:18");
+        return new PostgreSQLContainer("postgres:18").withUsername("jobbot");
     }
 }

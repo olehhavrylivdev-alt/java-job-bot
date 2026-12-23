@@ -7,6 +7,10 @@ spring:
     password: ${DB_PASSWORD:jobbot}
     hikari:
       connection-timeout: 5000 # health answers DOWN after 5 s instead of the default 30 s
+  flyway:
+    # The history table stays in public. Without this, the user "jobbot" moves Flyway
+    # to the schema "jobbot" on the second start and V1 runs again.
+    default-schema: public
   jpa:
     open-in-view: false
     hibernate:
