@@ -5,7 +5,7 @@
 profile.yaml
 profile.*.yaml
 !profile.example.yaml
-*.pdf
+*.[pP][dD][fF]
 photo.*
 *.db
 data/
