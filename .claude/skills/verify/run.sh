@@ -24,9 +24,14 @@ cleanup() {
   for pid in "${pids[@]}"; do stop "$pid"; done
   "${compose[@]}" down > /dev/null 2>&1 || true
 }
-trap cleanup EXIT
 
 fail() { echo "ERROR: $1"; exit 1; }
+
+# Runs with the same DB_PORT share a Compose project, so the cleanup of a second run would remove the
+# database of the first. Check before setting the trap. Two runs that start at once are not caught.
+[ -z "$("${compose[@]}" ps -q)" ] ||
+  fail "another verify run uses this database. If none is running, remove it: docker compose -p jobbot-verify-$DB_PORT down"
+trap cleanup EXIT
 
 # start <module> <port>: returns once the health endpoint answers 200, which Actuator does only for UP.
 start() {
