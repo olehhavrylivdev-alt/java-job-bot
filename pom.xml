@@ -18,6 +18,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- Tests run in UTC like the services. A Ukrainian Windows reports Europe/Kiev, which postgres:18 rejects. -->
+        <argLine>-Duser.timezone=UTC</argLine>
     </properties>
 
     <modules>

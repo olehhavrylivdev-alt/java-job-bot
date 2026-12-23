@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${DB_NAME:-jobbot}
+      POSTGRES_USER: ${DB_USER:-jobbot}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-jobbot}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5434}:5432" # local only; 5432 is often taken by a local PostgreSQL
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-jobbot} -d ${DB_NAME:-jobbot}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:

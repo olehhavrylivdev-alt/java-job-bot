@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: core-service
+  datasource:
+    url: jdbc:postgresql://localhost:${DB_PORT:5434}/${DB_NAME:jobbot}
+    username: ${DB_USER:jobbot}
+    password: ${DB_PASSWORD:jobbot}
+    hikari:
+      connection-timeout: 5000 # health answers DOWN after 5 s instead of the default 30 s
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # the schema belongs to Flyway
+    properties:
+      hibernate:
+        default_schema: jobbot
+
+server:
+  port: 8080
+
+management:
+  endpoint:
+    health:
+      show-components: always # names and statuses only, no connection details

@@ -50,6 +50,8 @@ java-job-bot/
 - **The parent inherits from `spring-boot-starter-parent`.** Spring Boot manages library versions, the modules declare none.
 - **`V1` creates only the `jobbot` schema.** The `vacancy` table appears at stage 5 together with the code that uses it.
 - **Maven Wrapper is committed.** The build does not depend on the installed Maven.
+- **The services run in UTC.** The JDBC driver sends the JVM time zone to PostgreSQL, and `postgres:18` rejects legacy names such as `Europe/Kiev`, which a Ukrainian Windows reports.
+- **PostgreSQL listens on host port 5434**, because 5432 is often taken by a local installation.
 
 ## Tasks
 
