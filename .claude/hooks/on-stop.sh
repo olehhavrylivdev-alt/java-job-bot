@@ -6,7 +6,7 @@
 cd "$CLAUDE_PROJECT_DIR" || exit 2
 
 # Your checks pass, so Claude can stop
-if bash scripts/check.sh > /tmp/check.log 2>&1 < /dev/null; then
+if timeout 540 bash scripts/check.sh > /tmp/check.log 2>&1 < /dev/null; then
   rm -f /tmp/check.tries; exit 0
 fi
 

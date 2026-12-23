@@ -6,7 +6,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 echo "== Private files stay out of Git"
 # The repository is public. The secret scan finds keys and tokens, not personal documents.
-for path in .env profile.yaml profile.yml cv.pdf CV.PDF cv.doc cv.docx data/vacancies.json core-service/src/test/resources/data/vacancies.json; do
+for path in .env profile.yaml profile.yml profile.local.yml cv.pdf CV.PDF cv.doc cv.docx data/vacancies.json core-service/src/test/resources/data/vacancies.json; do
   git check-ignore --quiet --no-index "$path" || { echo "ERROR: $path is not ignored"; exit 1; }
 done
 # `git add -f` gets past the ignore rules, so look at what is really tracked.
@@ -27,7 +27,7 @@ echo "== Build and tests"
 # -T 1C builds the independent modules in parallel; every test still runs.
 # Reports of an earlier run would blame tests that are fixed or gone.
 rm -rf -- */target/surefire-reports
-./mvnw --batch-mode -T 1C verify || {
+./mvnw --batch-mode -T 1C clean verify || {
   # The modules log in parallel, so repeat the failures at the end, where the Stop hook reads them.
   echo "== Failed tests (if none are listed, the errors above say why)"
   grep -h -A 3 -E "<<< (FAILURE|ERROR)!" */target/surefire-reports/*.txt 2> /dev/null | head -n 40 || true
