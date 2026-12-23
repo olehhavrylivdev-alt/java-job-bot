@@ -2,10 +2,12 @@
 .env
 .env.*
 !.env.example
-profile.yaml
-profile.*.yaml
+profile.y*ml
+profile.*.y*ml
 !profile.example.yaml
 *.[pP][dD][fF]
+*.[dD][oO][cC]
+*.[dD][oO][cC][xX]
 photo.*
 *.db
 data/

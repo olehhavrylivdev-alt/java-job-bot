@@ -18,7 +18,7 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-      - run: ./mvnw --batch-mode verify
+      - run: bash scripts/check.sh
 
   secret-scan:
     runs-on: ubuntu-latest
@@ -27,9 +27,3 @@ jobs:
         with:
           fetch-depth: 0 # scan the whole history, not only the last commit
       - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --verbose /repo
-      # AC-7: the secret scan finds keys and tokens, not personal documents
-      - name: Private files stay ignored
-        run: |
-          for path in .env profile.yaml cv.pdf CV.PDF data/vacancies.json core-service/src/test/resources/data/vacancies.json; do
-            git check-ignore --quiet --no-index "$path" || { echo "::error::$path is not ignored"; exit 1; }
-          done
