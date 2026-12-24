@@ -1,0 +1,134 @@
+package dev.jobbot.ai.claude;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.util.Map;
+
+import org.json.JSONException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.skyscreamer.jsonassert.JSONAssert;
+import org.skyscreamer.jsonassert.JSONCompareMode;
+
+import dev.jobbot.ai.claude.ClaudeProperties.ModelPrice;
+
+class AnthropicClaudeClientTest {
+
+    private static final ClaudeRequest REQUEST = new ClaudeRequest(
+            "claude-haiku-5-5", "Answer in one word.", "Say hello.", 256);
+
+    private FakeClaudeApi api;
+    private AnthropicClaudeClient client;
+
+    @BeforeEach
+    void startTheFakeApi() throws IOException {
+        api = new FakeClaudeApi();
+        var price = new ModelPrice(new BigDecimal("0.10"), new BigDecimal("0.50"), null);
+        client = new AnthropicClaudeClient(new ClaudeProperties(
+                "test-key", api.url(), Duration.ofSeconds(5), 0, Map.of("claude-haiku-5-5", price)));
+    }
+
+    @AfterEach
+    void stopTheFakeApi() {
+        api.close();
+    }
+
+    @Test
+    void returnsAllTextBlocksJoinedWithTheModelTheTokensAndTheCost() {
+        api.willAnswer(message("end_turn", """
+                {"type": "thinking", "thinking": "Greet them.", "signature": "c2ln"},
+                {"type": "text", "text": "Hello, "},
+                {"type": "text", "text": "world"}
+                """, """
+                {"input_tokens": 1000, "output_tokens": 500, "output_tokens_details": {"thinking_tokens": 200}}
+                """));
+
+        ClaudeResponse response = client.send(REQUEST);
+
+        assertThat(response.text()).isEqualTo("Hello, world");
+        assertThat(response.model()).isEqualTo("claude-haiku-5-5");
+        assertThat(response.usage().inputTokens()).isEqualTo(1000);
+        assertThat(response.usage().outputTokens()).isEqualTo(500);
+        assertThat(response.usage().thinkingTokens()).isEqualTo(200);
+        // 200 thinking tokens are inside the 500 output tokens, so they are not charged twice.
+        assertThat(response.usage().costUsd()).isEqualByComparingTo("0.00035");
+    }
+
+    @Test
+    void anAnswerWithoutAThinkingCountReportsZeroThinkingTokens() {
+        api.willAnswer(message("end_turn", """
+                {"type": "text", "text": "Hello"}
+                """, """
+                {"input_tokens": 10, "output_tokens": 2}
+                """));
+
+        ClaudeResponse response = client.send(REQUEST);
+
+        assertThat(response.usage().thinkingTokens()).isZero();
+    }
+
+    @Test
+    void sendsOnlyWhatTheCallerAskedForWithTheConfiguredKey() throws JSONException {
+        api.willAnswer(message("end_turn", """
+                {"type": "text", "text": "Hello"}
+                """, """
+                {"input_tokens": 10, "output_tokens": 2}
+                """));
+
+        client.send(REQUEST);
+
+        assertThat(api.requests()).hasSize(1);
+        var sent = api.requests().getFirst();
+        assertThat(sent.method()).isEqualTo("POST");
+        assertThat(sent.path()).isEqualTo("/v1/messages");
+        assertThat(sent.headers().getFirst("authorization")).isEqualTo("Bearer test-key");
+        // Strict: no thinking, effort or cache_control slips into the request.
+        JSONAssert.assertEquals("""
+                {
+                  "model": "claude-haiku-5-5",
+                  "max_tokens": 256,
+                  "system": "Answer in one word.",
+                  "messages": [{"role": "user", "content": "Say hello."}]
+                }
+                """, sent.body(), JSONCompareMode.STRICT);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"pause_turn", "a_reason_added_next_year"})
+    void anAnswerThatDidNotEndItsTurnIsNotReturned(String stopReason) {
+        api.willAnswer(message(stopReason, """
+                {"type": "text", "text": "Hel"}
+                """, """
+                {"input_tokens": 1000, "output_tokens": 500}
+                """));
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> client.send(REQUEST));
+
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.NO_ANSWER);
+        assertThat(error).hasMessageContaining(stopReason);
+        assertThat(error.usage()).hasValueSatisfying(usage ->
+                assertThat(usage.costUsd()).isEqualByComparingTo("0.00035"));
+    }
+
+    private static String message(String stopReason, String contentBlocks, String usage) {
+        return """
+                {
+                  "id": "msg_test_1",
+                  "type": "message",
+                  "role": "assistant",
+                  "model": "claude-haiku-5-5",
+                  "content": [%s],
+                  "stop_reason": "%s",
+                  "stop_sequence": null,
+                  "usage": %s
+                }
+                """.formatted(contentBlocks, stopReason, usage);
+    }
+}
