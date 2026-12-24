@@ -14,7 +14,7 @@ paths:
 - Decide by `stop_reason` before reading the text, and list the values you accept. Everything else is an error, including a value the SDK does not know. A truncated letter otherwise looks like a finished one.
 - The response is a list of blocks. Select them by type and never take the first one blindly.
 - Record tokens and cost for failed answers too, because most of them are billed.
-- The SDK already retries 429 and 5xx. Do not add a second retry around it, since the attempts multiply.
+- The SDK already retries 429 and 5xx. Do not add a retry loop around it in code, since the attempts multiply. Kafka redelivery from stage 7 is the one exception, with few attempts and a backoff: it saves a vacancy during a longer outage.
 
 ## Prompts and answers
 - A prompt is a versioned file such as `score-v1.md`. From stage 4 on, a changed prompt is a new version and the eval compares the two. A prompt that reads better can score worse.
