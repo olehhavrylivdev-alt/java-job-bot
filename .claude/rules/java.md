@@ -22,9 +22,13 @@ paths:
 - Never catch an exception only to log it or to return `null` or an empty string. A lost vacancy or an empty letter looks like a normal result and nobody notices. The exception is the loop over job sources: catch there, log the source and the cause, and go on, so one failing source does not stop the other. A Kafka listener is not such a loop: let the exception out, or the message counts as processed and never reaches retry or the DLT.
 - Give every outgoing call an explicit timeout. Library defaults can be minutes, and one stuck source would stop the schedule.
 
-## Untrusted and private data
-- Vacancy text comes from strangers. Pass it to Claude as data, separate from the instructions, and check the answer in code.
-- Log ids, counts and durations, not vacancy text, letters, profile data or keys. Logs get pasted into public issues.
+## Style
+- Indent with 4 spaces, 8 for a continued line, and keep lines within 120 characters. No tabs and no wildcard imports.
+- Order imports: static, then `java`, then everything else, with a blank line between the groups.
+- Use `var` when the right side shows the type. Write the type out when a reader would have to look it up.
+- Return early instead of nesting. Use a stream for a simple transformation and a loop when there are side effects or checked exceptions.
+- Give a number with a meaning a name or a place in configuration: `minimumScore`, not `70`.
+- Keep the diff to the task. Do not reformat or rename code around it, or the reviewer cannot see what changed.
 
 ## Comments
 - Say why, not what. Comment a decision that looks strange without its reason, as in `CoreServiceApplication`.

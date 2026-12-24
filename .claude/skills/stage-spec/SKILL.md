@@ -14,5 +14,6 @@ Write `specs/NN-name/spec.md` for stage $ARGUMENTS. If no number is given, take 
    - List only dependencies this stage uses, each with its reason. Check the current version instead of remembering it.
    - Each task is one commit, with its test.
    - Under Decisions, name the alternative you rejected and why.
+   - If the stage brings a new technology (Kafka, Redis, Telegram, OAuth2, MCP), add a task that writes a short `.claude/rules/<name>.md` with `paths`. Put in only what this specification decided and what is easy to get wrong.
 5. List open questions with your suggested answer. Do not guess silently.
 6. Stop and ask for approval. Do not commit, and do not start the first task.
