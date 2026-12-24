@@ -35,3 +35,14 @@ fi
 # Git Bash on Windows would rewrite /repo to a Windows path.
 root=$(pwd -W 2> /dev/null || pwd)
 MSYS_NO_PATHCONV=1 docker run --rm -v "$root:/repo:ro" "$image" git --redact --verbose /repo
+
+# That scan reads git's own log, where a UTF-16 file shows only as binary and a merge has no diff.
+# Read the log again as text, with what each merge added.
+git log --all --patch --diff-merges=first-parent --text --unified=0 --no-color --no-ext-diff --no-textconv |
+  tr -d '\000' | sed -n 's/^+//p' |
+  docker run --rm -i "$image" stdin --redact --verbose ||
+  {
+    status=$?
+    echo "To find the commit: git log --all -p --diff-merges=first-parent --text | tr -d '\\000' | less" >&2
+    exit "$status"
+  }
