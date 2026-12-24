@@ -17,10 +17,15 @@ image=$(grep -oE 'ghcr\.io/gitleaks/gitleaks:[^ ]+' .github/workflows/ci.yml | h
 
 if [ "$1" = staged ]; then
   # Git runs here, not in the container: every worktree has its own index. Only the added lines go in,
-  # and a failing git fails the pipeline.
-  git diff --cached --unified=0 --no-color --no-ext-diff --no-textconv | sed -n 's/^+//p' |
-    docker run --rm -i "$image" stdin --redact --verbose
-  exit
+  # and a failing git fails the pipeline. A UTF-16 file looks binary to git, so print it as text and
+  # drop the zero bytes.
+  status=0
+  git diff --cached --text --unified=0 --no-color --no-ext-diff --no-textconv |
+    tr -d '\000' | sed -n 's/^+//p' |
+    docker run --rm -i "$image" stdin --redact --verbose || status=$?
+  # The findings carry no file name, because gitleaks only gets the lines.
+  [ "$status" = 0 ] || { echo "Scan failed. Staged files:" >&2; git diff --cached --name-only >&2; }
+  exit "$status"
 fi
 
 # In a linked worktree .git is a file that points outside the mounted checkout. gitleaks then reads
