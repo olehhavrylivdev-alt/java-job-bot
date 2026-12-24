@@ -10,6 +10,7 @@ Mark a finding important only if it can cause one of these:
 - The bot applies or sends something without a person deciding.
 - An acceptance criterion of the stage specification is not implemented or has no test.
 - A check gets weaker: a test deleted or loosened, or a rule removed from `.gitignore`, `scripts/check.sh`, CI or `.claude/`.
+- A migration that is already on `main` is changed, renamed or deleted, or the mapping of an entity changes without a migration.
 - The application does not start, or does not start a second time.
 - The code gives a wrong result or fails at runtime for realistic input.
 
