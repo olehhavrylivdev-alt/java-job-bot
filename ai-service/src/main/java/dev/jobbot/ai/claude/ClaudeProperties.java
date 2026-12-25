@@ -11,6 +11,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 record ClaudeProperties(String apiKey, String baseUrl, Duration timeout, int maxRetries,
         Map<String, ModelPrice> models) {
 
+    ClaudeProperties {
+        models = Objects.requireNonNullElse(models, Map.of());
+    }
+
     // A record prints all its fields, and this one holds the key.
     @Override
     public String toString() {

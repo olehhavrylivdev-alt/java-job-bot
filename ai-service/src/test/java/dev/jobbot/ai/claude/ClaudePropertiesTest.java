@@ -63,6 +63,14 @@ class ClaudePropertiesTest {
                 .hasMessageContaining("above-tokens");
     }
 
+    // The service must still start: every call then fails with NOT_CONFIGURED.
+    @Test
+    void noConfiguredPricesMeansNoModels() {
+        var properties = new ClaudeProperties("", "http://localhost", Duration.ofSeconds(1), 0, null);
+
+        assertThat(properties.models()).isEmpty();
+    }
+
     @Test
     void theApiKeyIsNotPrinted() {
         var properties = new ClaudeProperties(

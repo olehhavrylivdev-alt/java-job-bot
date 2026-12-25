@@ -13,6 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
@@ -30,14 +31,39 @@ class AnthropicClaudeClientTest {
     @BeforeEach
     void startTheFakeApi() throws IOException {
         api = new FakeClaudeApi();
-        var price = new ModelPrice(new BigDecimal("0.10"), new BigDecimal("0.50"), null);
-        client = new AnthropicClaudeClient(new ClaudeProperties(
-                "test-key", api.url(), Duration.ofSeconds(5), 0, Map.of("claude-haiku-5-5", price)));
+        client = clientWithKey("test-key");
     }
 
     @AfterEach
     void stopTheFakeApi() {
         api.close();
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "  ")
+    void aMissingKeyFailsWithoutSendingAnything(String apiKey) {
+        AnthropicClaudeClient keyless = clientWithKey(apiKey);
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> keyless.send(REQUEST));
+
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.NOT_CONFIGURED);
+        assertThat(error).hasMessageContaining("ANTHROPIC_API_KEY");
+        assertThat(error.usage()).isEmpty();
+        assertThat(api.requests()).isEmpty();
+    }
+
+    // The answer of an unpriced model would be paid for and then thrown away, as its cost is unknown.
+    @Test
+    void aModelWithoutAPriceFailsWithoutSendingAnything() {
+        var request = new ClaudeRequest("claude-unpriced", "Answer in one word.", "Say hello.", 256);
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> client.send(request));
+
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.NOT_CONFIGURED);
+        assertThat(error).hasMessageContaining("claude-unpriced");
+        assertThat(error.usage()).isEmpty();
+        assertThat(api.requests()).isEmpty();
     }
 
     @Test
@@ -115,6 +141,12 @@ class AnthropicClaudeClientTest {
         assertThat(error).hasMessageContaining(stopReason);
         assertThat(error.usage()).hasValueSatisfying(usage ->
                 assertThat(usage.costUsd()).isEqualByComparingTo("0.00035"));
+    }
+
+    private AnthropicClaudeClient clientWithKey(String apiKey) {
+        var price = new ModelPrice(new BigDecimal("0.10"), new BigDecimal("0.50"), null);
+        return new AnthropicClaudeClient(new ClaudeProperties(
+                apiKey, api.url(), Duration.ofSeconds(5), 0, Map.of("claude-haiku-5-5", price)));
     }
 
     private static String message(String stopReason, String contentBlocks, String usage) {

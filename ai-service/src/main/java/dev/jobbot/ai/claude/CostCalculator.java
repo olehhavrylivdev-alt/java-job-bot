@@ -17,6 +17,10 @@ class CostCalculator {
         this.prices = Map.copyOf(prices);
     }
 
+    boolean hasPriceFor(String model) {
+        return prices.containsKey(model);
+    }
+
     BigDecimal costUsd(String model, long inputTokens, long outputTokens) {
         ModelPrice price = prices.get(model);
         if (price == null) {
