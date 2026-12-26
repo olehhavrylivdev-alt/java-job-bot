@@ -12,18 +12,22 @@ import org.json.JSONException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
 
 import dev.jobbot.ai.claude.ClaudeProperties.ModelPrice;
 
+@ExtendWith(OutputCaptureExtension.class)
 class AnthropicClaudeClientTest {
 
     private static final ClaudeRequest REQUEST = new ClaudeRequest(
@@ -135,7 +139,8 @@ class AnthropicClaudeClientTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"pause_turn", "tool_use", "stop_sequence", "schema_enforcement_failed", "a_reason_added_next_year"})
+    @ValueSource(strings = {
+            "pause_turn", "tool_use", "stop_sequence", "schema_enforcement_failed", "a_reason_added_next_year"})
     void anAnswerThatDidNotEndItsTurnIsNotReturned(String stopReason) {
         api.willAnswer(message(stopReason, """
                 {"type": "text", "text": "Hel"}
@@ -275,7 +280,7 @@ class AnthropicClaudeClientTest {
 
     @Test
     void noAnswerWithinTheTimeoutIsUnavailable() {
-        AnthropicClaudeClient impatient = client(api.url(), Duration.ofMillis(300), 0);
+        AnthropicClaudeClient impatient = client(api.url(), Duration.ofSeconds(1), 0);
 
         ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> impatient.send(REQUEST));
 
@@ -292,6 +297,70 @@ class AnthropicClaudeClientTest {
 
         assertThat(error.reason()).isEqualTo(ClaudeException.Reason.NO_ANSWER);
         assertThat(error.usage()).isEmpty();
+    }
+
+    @Test
+    void anAnswerWritesOneLineWithItsTokensAndCostAndNoneOfItsText(CapturedOutput output) {
+        api.willAnswer(message("end_turn", """
+                {"type": "text", "text": "the-answer-text"}
+                """, """
+                {"input_tokens": 1000, "output_tokens": 500, "output_tokens_details": {"thinking_tokens": 200}}
+                """).replace("msg_test_1", "msg_logged_success"));
+
+        client.send(REQUEST);
+
+        assertThat(output.getAll().lines().filter(line -> line.contains("msg_logged_success")))
+                .singleElement()
+                .asString()
+                .contains("model=claude-haiku-5-5", "stopReason=end_turn", "inputTokens=1000",
+                        "outputTokens=500", "thinkingTokens=200", "costUsd=0.00035")
+                .containsPattern("durationMs=\\d+");
+        assertThat(output).doesNotContain("Answer in one word.", "Say hello.", "the-answer-text", "test-key");
+    }
+
+    @Test
+    void anAnswerThatIsNotUsableIsLoggedToo(CapturedOutput output) {
+        api.willAnswer(message("max_tokens", """
+                {"type": "text", "text": "half-a-letter"}
+                """, """
+                {"input_tokens": 1000, "output_tokens": 500}
+                """).replace("msg_test_1", "msg_logged_truncated"));
+
+        catchThrowableOfType(ClaudeException.class, () -> client.send(REQUEST));
+
+        assertThat(output.getAll().lines().filter(line -> line.contains("msg_logged_truncated")))
+                .singleElement()
+                .asString()
+                .contains("stopReason=max_tokens", "costUsd=0.00035");
+        assertThat(output).doesNotContain("half-a-letter", "Say hello.");
+    }
+
+    @Test
+    void anUnreadableAnswerIsLoggedWithoutItsBody(CapturedOutput output) {
+        api.willAnswer("<html>the-unreadable-body</html>");
+
+        catchThrowableOfType(ClaudeException.class, () -> client.send(REQUEST));
+
+        assertThat(output.getAll().lines().filter(line -> line.contains("cannot be read")))
+                .singleElement()
+                .asString()
+                .containsPattern("durationMs=\\d+");
+        assertThat(output).doesNotContain("the-unreadable-body", "Say hello.");
+    }
+
+    @Test
+    void aFailedCallWritesOneLineWithItsStatusAndNoneOfTheRequest(CapturedOutput output) {
+        api.willAnswer(429, ERROR_BODY);
+        AnthropicClaudeClient retrying = client(api.url(), Duration.ofSeconds(5), 2);
+
+        catchThrowableOfType(ClaudeException.class, () -> retrying.send(REQUEST));
+
+        assertThat(output.getAll().lines().filter(line -> line.contains("Claude call failed")))
+                .singleElement()
+                .asString()
+                .contains("model=claude-haiku-5-5", "status=429", "reason=RATE_LIMITED")
+                .containsPattern("durationMs=\\d+");
+        assertThat(output).doesNotContain("Answer in one word.", "Say hello.", "test-key", "Something went wrong.");
     }
 
     private AnthropicClaudeClient clientWithKey(String apiKey) {
