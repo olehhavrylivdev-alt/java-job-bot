@@ -2,7 +2,7 @@
 
 A job search assistant built on Java 21, Spring Boot and the Claude API. It collects vacancies, filters them with rules, scores the rest with Claude, drafts a cover letter and lets a human decide whether to apply.
 
-**Status:** stage 1 of 15, the project skeleton. See the [plan](docs/plan.md).
+**Status:** stage 2 of 15, the first Claude call. See the [plan](docs/plan.md).
 
 ## Modules
 
