@@ -44,6 +44,36 @@ Docker must be running: the tests start their own PostgreSQL through Testcontain
 
 On Linux and macOS use `./mvnw`.
 
+## Claude API key
+
+ai-service starts without a key, and then every call to Claude fails. To give it one, set `ANTHROPIC_API_KEY` in the terminal that starts it. Use a key with a small monthly spend limit, and never put it in a file of the repository.
+
+Run this command exactly as it is, and paste the key when it asks. What you paste is not shown and does not get into the command history:
+
+```powershell
+$env:ANTHROPIC_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host "Claude API key" -AsSecureString)).Password
+```
+
+A sign-in made with `ant auth login` is not used, on purpose: the service takes only the key you gave it.
+
+### Live test
+
+It calls the real API, so it costs money (well under one cent) and runs only when asked. In the same terminal:
+
+```powershell
+$env:JOBBOT_LIVE_TEST = "true"
+```
+
+```powershell
+.\mvnw.cmd -pl ai-service test "-Dtest=ClaudeLiveTest"
+```
+
+Then switch it off again, or every later `verify` in that terminal pays for it too:
+
+```powershell
+Remove-Item Env:JOBBOT_LIVE_TEST
+```
+
 ## How it is built
 
 Spec-driven, one stage at a time: every stage starts with a specification in [`specs/`](specs/), then tests, then code.

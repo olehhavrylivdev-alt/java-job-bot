@@ -138,10 +138,10 @@ No test dependency is added. The tests run a small HTTP server from the JDK (`co
 You need a Claude API key with a small monthly spend limit. Never put it in a file of the repository or in a chat.
 
 1. Run `.\mvnw.cmd verify` without a key: the build is green and the live test is skipped.
-2. In your own terminal set the key. `Read-Host` keeps it out of the command history:
+2. In your own terminal set the key. Run the command exactly as it is and paste the key when it asks: what you paste is not shown and does not get into the command history.
 
    ```powershell
-   $env:ANTHROPIC_API_KEY = Read-Host "Claude API key"
+   $env:ANTHROPIC_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host "Claude API key" -AsSecureString)).Password
    ```
 
    ```powershell
