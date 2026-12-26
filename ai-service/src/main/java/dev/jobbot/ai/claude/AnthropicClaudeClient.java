@@ -8,6 +8,9 @@ import org.slf4j.LoggerFactory;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.LogLevel;
+import com.anthropic.errors.AnthropicException;
+import com.anthropic.errors.AnthropicInvalidDataException;
+import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.messages.ContentBlock;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
@@ -45,6 +48,15 @@ class AnthropicClaudeClient implements ClaudeClient {
     @Override
     public ClaudeResponse send(ClaudeRequest request) {
         requireConfigured(request.model());
+        // Callers must not depend on SDK classes, so its errors stop here. It has already done the retries.
+        try {
+            return ask(request);
+        } catch (AnthropicException e) {
+            throw failed(e);
+        }
+    }
+
+    private ClaudeResponse ask(ClaudeRequest request) {
         Message message = client.messages().create(MessageCreateParams.builder()
                 .model(request.model())
                 .maxTokens(request.maxTokens())
@@ -90,6 +102,30 @@ class AnthropicClaudeClient implements ClaudeClient {
         }
         return new ClaudeException(ClaudeException.Reason.NO_ANSWER,
                 "Claude stopped without an answer: " + stopReason, usage, null);
+    }
+
+    // No usage here: the API sent no answer, or one that cannot be read.
+    private static ClaudeException failed(AnthropicException error) {
+        return switch (error) {
+            case AnthropicServiceException http -> new ClaudeException(reasonFor(http.statusCode()),
+                    "Claude answered with HTTP " + http.statusCode(), null, http);
+            case AnthropicInvalidDataException unreadable -> new ClaudeException(ClaudeException.Reason.NO_ANSWER,
+                    "Claude's answer cannot be read", null, unreadable);
+            // The network, a timeout, and anything else the SDK gives up on.
+            default -> new ClaudeException(ClaudeException.Reason.UNAVAILABLE,
+                    "Claude could not be reached", null, error);
+        };
+    }
+
+    private static ClaudeException.Reason reasonFor(int status) {
+        if (status == 429) {
+            return ClaudeException.Reason.RATE_LIMITED;
+        }
+        // 408 and 409 pass with time, like the server errors.
+        if (status == 408 || status == 409 || status >= 500) {
+            return ClaudeException.Reason.UNAVAILABLE;
+        }
+        return ClaudeException.Reason.REJECTED;
     }
 
     // Checked before the request: an answer whose cost cannot be computed would be paid for and lost.

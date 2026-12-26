@@ -13,10 +13,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
+
+import com.anthropic.errors.AnthropicIoException;
+import com.anthropic.errors.AnthropicServiceException;
 
 import dev.jobbot.ai.claude.ClaudeProperties.ModelPrice;
 
@@ -24,6 +28,10 @@ class AnthropicClaudeClientTest {
 
     private static final ClaudeRequest REQUEST = new ClaudeRequest(
             "claude-haiku-5-5", "Answer in one word.", "Say hello.", 256);
+
+    private static final String ERROR_BODY = """
+            {"type": "error", "error": {"type": "api_error", "message": "Something went wrong."}}
+            """;
 
     private FakeClaudeApi api;
     private AnthropicClaudeClient client;
@@ -203,10 +211,101 @@ class AnthropicClaudeClientTest {
                 assertThat(usage.costUsd()).isEqualByComparingTo("0.00035"));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "408, UNAVAILABLE",
+            "409, UNAVAILABLE",
+            "429, RATE_LIMITED",
+            "500, UNAVAILABLE",
+            "529, UNAVAILABLE"})
+    void aTemporaryFailureIsSentThreeTimesAndThenReported(int status, ClaudeException.Reason reason) {
+        api.willAnswer(status, ERROR_BODY);
+        AnthropicClaudeClient retrying = client(api.url(), Duration.ofSeconds(5), 2);
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> retrying.send(REQUEST));
+
+        assertThat(api.requests()).hasSize(3);
+        assertThat(error.reason()).isEqualTo(reason);
+        assertThat(error).hasMessageContaining(String.valueOf(status));
+        assertThat(error).hasCauseInstanceOf(AnthropicServiceException.class);
+        assertThat(error.usage()).isEmpty();
+    }
+
+    @Test
+    void aRateLimitThatPassesReturnsTheAnswer() {
+        api.willAnswer(429, ERROR_BODY);
+        api.willAnswer(message("end_turn", """
+                {"type": "text", "text": "Hello"}
+                """, """
+                {"input_tokens": 10, "output_tokens": 2}
+                """));
+        AnthropicClaudeClient retrying = client(api.url(), Duration.ofSeconds(5), 2);
+
+        ClaudeResponse response = retrying.send(REQUEST);
+
+        assertThat(response.text()).isEqualTo("Hello");
+        assertThat(api.requests()).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {400, 401, 403, 404, 413})
+    void aRejectedRequestIsSentOnce(int status) {
+        api.willAnswer(status, ERROR_BODY);
+        AnthropicClaudeClient retrying = client(api.url(), Duration.ofSeconds(5), 2);
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> retrying.send(REQUEST));
+
+        assertThat(api.requests()).hasSize(1);
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.REJECTED);
+        assertThat(error).hasCauseInstanceOf(AnthropicServiceException.class);
+    }
+
+    @Test
+    void aRefusedConnectionIsUnavailable() throws IOException {
+        var stopped = new FakeClaudeApi();
+        String url = stopped.url();
+        stopped.close();
+        AnthropicClaudeClient unreachable = client(url, Duration.ofSeconds(5), 0);
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> unreachable.send(REQUEST));
+
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.UNAVAILABLE);
+        assertThat(error).hasCauseInstanceOf(AnthropicIoException.class);
+    }
+
+    @Test
+    void noAnswerWithinTheTimeoutIsUnavailable() {
+        AnthropicClaudeClient impatient = client(api.url(), Duration.ofMillis(300), 0);
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> impatient.send(REQUEST));
+
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.UNAVAILABLE);
+        assertThat(api.requests()).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"<html>Bad gateway</html>", "{\"id\": \"msg_test_1\", \"type\": \"message\"}"})
+    void anAnswerThatCannotBeReadIsNotAnAnswer(String body) {
+        api.willAnswer(body);
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> client.send(REQUEST));
+
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.NO_ANSWER);
+        assertThat(error.usage()).isEmpty();
+    }
+
     private AnthropicClaudeClient clientWithKey(String apiKey) {
+        return client(apiKey, api.url(), Duration.ofSeconds(5), 0);
+    }
+
+    private static AnthropicClaudeClient client(String url, Duration timeout, int maxRetries) {
+        return client("test-key", url, timeout, maxRetries);
+    }
+
+    private static AnthropicClaudeClient client(String apiKey, String url, Duration timeout, int maxRetries) {
         var price = new ModelPrice(new BigDecimal("0.10"), new BigDecimal("0.50"), null);
         return new AnthropicClaudeClient(new ClaudeProperties(
-                apiKey, api.url(), Duration.ofSeconds(5), 0, Map.of("claude-haiku-5-5", price)));
+                apiKey, url, timeout, maxRetries, Map.of("claude-haiku-5-5", price)));
     }
 
     private static String refusal(String stopDetails) {
