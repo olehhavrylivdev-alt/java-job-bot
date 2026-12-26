@@ -23,12 +23,7 @@
 - **`ANTHROPIC_LOG` is switched off.** The SDK reads it even without `fromEnv()`, and its debug level prints whole requests. No test covers this line.
 - **SDK error messages can quote the response.** The log gets only the HTTP status. The exception keeps the SDK exception as its cause, so a future caller that logs the stack trace would print it: decide at stage 3.
 - **Failed calls had no log line at first.** Only parsed answers were logged, while AC-11 says every response. The local review found it, and a 429 or 500 now writes a warning.
-
-## Known gaps
-
-Found by the automated pull request review and not fixed.
-
-- The log line for an unreadable answer has the duration but not the model.
+- **One rare answer writes two lines.** A response with `usage` but without `content` is logged as answered, and then as unreadable.
 
 ## Acceptance criteria
 
@@ -44,7 +39,7 @@ Found by the automated pull request review and not fixed.
 | 8 | `aTemporaryFailureIsSentThreeTimesAndThenReported`, `aRateLimitThatPassesReturnsTheAnswer` | passed |
 | 9 | `aRejectedRequestIsSentOnce` | passed |
 | 10 | `aRefusedConnectionIsUnavailable`, `noAnswerWithinTheTimeoutIsUnavailable` | passed |
-| 11 | `anAnswerWritesOneLine...`, `anAnswerThatIsNotUsableIsLoggedToo`, `anUnreadableAnswerIsLoggedWithoutItsBody`, `aFailedCallWritesOneLine...` | passed, with the known gap |
+| 11 | `anAnswerWritesOneLine...`, `anAnswerThatIsNotUsableIsLoggedToo`, `anUnreadableAnswerIsLoggedWithoutItsBody`, `aFailedCallWritesOneLine...` | passed |
 | 12 | `startsWithoutADatabaseAndReportsUp`, `warnsAtStartupThatTheClaudeKeyIsMissing`; the jar started without a key (warning, `UP`) | passed |
 | 13 | `scripts/check.sh` with a dummy key set: green, both live tests skipped | passed without a real key |
 | 13 | A real answer and a real `TRUNCATED` | **not run** |

@@ -344,6 +344,7 @@ class AnthropicClaudeClientTest {
         assertThat(output.getAll().lines().filter(line -> line.contains("cannot be read")))
                 .singleElement()
                 .asString()
+                .contains("model=claude-haiku-5-5")
                 .containsPattern("durationMs=\\d+");
         assertThat(output).doesNotContain("the-unreadable-body", "Say hello.");
     }

@@ -56,7 +56,8 @@ class AnthropicClaudeClient implements ClaudeClient {
             return ask(request, started);
         } catch (AnthropicInvalidDataException e) {
             // The API did answer, so the call may be paid for. The body and the SDK's message stay out of the log.
-            log.warn("Claude sent an answer that cannot be read: durationMs={}", millisSince(started));
+            log.warn("Claude sent an answer that cannot be read: model={} durationMs={}",
+                    request.model(), millisSince(started));
             throw new ClaudeException(ClaudeException.Reason.NO_ANSWER, "Claude's answer cannot be read", null, e);
         } catch (AnthropicException e) {
             ClaudeException failure = failed(e);
