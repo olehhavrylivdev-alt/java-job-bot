@@ -379,6 +379,20 @@ class AnthropicClaudeClientTest {
         assertThat(api.requests().getFirst().headers().getFirst("authorization")).isEqualTo("Bearer test-key");
     }
 
+    // A header cannot hold these. The SDK would throw its own exception, past our error handling.
+    @ParameterizedTest
+    @ValueSource(strings = {"test\nkey", "test key", "\uFEFFtest-key", "test\u00e9key"})
+    void aKeyThatCannotBeSentFailsWithoutSendingAnything(String apiKey) {
+        AnthropicClaudeClient misconfigured = clientWithKey(apiKey);
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> misconfigured.send(REQUEST));
+
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.NOT_CONFIGURED);
+        assertThat(error).hasMessageContaining("ANTHROPIC_API_KEY");
+        assertThat(error.getMessage()).doesNotContain(apiKey);
+        assertThat(api.requests()).isEmpty();
+    }
+
     private AnthropicClaudeClient clientWithKey(String apiKey) {
         return client(apiKey, api.url(), Duration.ofSeconds(5), 0);
     }

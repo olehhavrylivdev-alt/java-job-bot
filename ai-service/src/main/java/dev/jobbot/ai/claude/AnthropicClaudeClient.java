@@ -1,6 +1,7 @@
 package dev.jobbot.ai.claude;
 
 import java.time.Duration;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -29,15 +30,18 @@ class AnthropicClaudeClient implements ClaudeClient {
     private final boolean hasApiKey;
 
     AnthropicClaudeClient(ClaudeProperties properties) {
+        // A key read from a file often ends with a line break.
+        String apiKey = Objects.requireNonNullElse(properties.apiKey(), "").strip();
+        // Visible ASCII only. A header cannot hold other characters, and the SDK would throw an error of its own.
+        hasApiKey = apiKey.matches("[\\x21-\\x7E]+");
         // Not a startup failure: the build and the health check need no secret.
-        hasApiKey = properties.apiKey() != null && !properties.apiKey().isBlank();
         if (!hasApiKey) {
-            log.warn("ANTHROPIC_API_KEY is not set: every call to Claude will fail with NOT_CONFIGURED");
+            log.warn("ANTHROPIC_API_KEY is not set or is not a valid key: every call to Claude will fail"
+                    + " with NOT_CONFIGURED");
         }
         // Not fromEnv(): it can pick up a sign-in stored on the machine and bill another organization.
         client = AnthropicOkHttpClient.builder()
-                // A key read from a file often ends with a line break, and a header cannot hold one.
-                .apiKey(properties.apiKey() == null ? null : properties.apiKey().strip())
+                .apiKey(apiKey)
                 .baseUrl(properties.baseUrl())
                 .timeout(properties.timeout())
                 .maxRetries(properties.maxRetries())
@@ -162,7 +166,7 @@ class AnthropicClaudeClient implements ClaudeClient {
     private void requireConfigured(String model) {
         if (!hasApiKey) {
             throw new ClaudeException(ClaudeException.Reason.NOT_CONFIGURED,
-                    "No Claude API key: set ANTHROPIC_API_KEY", null, null);
+                    "No usable Claude API key: set ANTHROPIC_API_KEY", null, null);
         }
         if (!costCalculator.hasPriceFor(model)) {
             throw new ClaudeException(ClaudeException.Reason.NOT_CONFIGURED,
