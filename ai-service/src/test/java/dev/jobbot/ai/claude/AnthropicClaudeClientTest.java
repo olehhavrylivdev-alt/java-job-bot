@@ -363,6 +363,21 @@ class AnthropicClaudeClientTest {
         assertThat(output).doesNotContain("Answer in one word.", "Say hello.", "test-key", "Something went wrong.");
     }
 
+    // A key read from a file often ends with a line break, which an HTTP header cannot hold.
+    @ParameterizedTest
+    @ValueSource(strings = {"test-key\n", "test-key\r\n", "  test-key  "})
+    void spaceAroundTheKeyIsNotSent(String apiKey) {
+        api.willAnswer(message("end_turn", """
+                {"type": "text", "text": "Hello"}
+                """, """
+                {"input_tokens": 10, "output_tokens": 2}
+                """));
+
+        clientWithKey(apiKey).send(REQUEST);
+
+        assertThat(api.requests().getFirst().headers().getFirst("authorization")).isEqualTo("Bearer test-key");
+    }
+
     private AnthropicClaudeClient clientWithKey(String apiKey) {
         return client(apiKey, api.url(), Duration.ofSeconds(5), 0);
     }

@@ -36,7 +36,8 @@ class AnthropicClaudeClient implements ClaudeClient {
         }
         // Not fromEnv(): it can pick up a sign-in stored on the machine and bill another organization.
         client = AnthropicOkHttpClient.builder()
-                .apiKey(properties.apiKey())
+                // A key read from a file often ends with a line break, and a header cannot hold one.
+                .apiKey(properties.apiKey() == null ? null : properties.apiKey().strip())
                 .baseUrl(properties.baseUrl())
                 .timeout(properties.timeout())
                 .maxRetries(properties.maxRetries())

@@ -26,9 +26,8 @@
 
 ## Known gaps
 
-Both were found by the automated pull request review and are not fixed.
+Found by the automated pull request review and not fixed.
 
-- A key that ends with a line break, for example one read from a file, makes `send` throw `IllegalArgumentException` instead of `ClaudeException`, and nothing is logged.
 - The log line for an unreadable answer has the duration but not the model.
 
 ## Acceptance criteria
@@ -45,7 +44,7 @@ Both were found by the automated pull request review and are not fixed.
 | 8 | `aTemporaryFailureIsSentThreeTimesAndThenReported`, `aRateLimitThatPassesReturnsTheAnswer` | passed |
 | 9 | `aRejectedRequestIsSentOnce` | passed |
 | 10 | `aRefusedConnectionIsUnavailable`, `noAnswerWithinTheTimeoutIsUnavailable` | passed |
-| 11 | `anAnswerWritesOneLine...`, `anAnswerThatIsNotUsableIsLoggedToo`, `anUnreadableAnswerIsLoggedWithoutItsBody`, `aFailedCallWritesOneLine...` | passed, with the second known gap |
+| 11 | `anAnswerWritesOneLine...`, `anAnswerThatIsNotUsableIsLoggedToo`, `anUnreadableAnswerIsLoggedWithoutItsBody`, `aFailedCallWritesOneLine...` | passed, with the known gap |
 | 12 | `startsWithoutADatabaseAndReportsUp`, `warnsAtStartupThatTheClaudeKeyIsMissing`; the jar started without a key (warning, `UP`) | passed |
 | 13 | `scripts/check.sh` with a dummy key set: green, both live tests skipped | passed without a real key |
 | 13 | A real answer and a real `TRUNCATED` | **not run** |
