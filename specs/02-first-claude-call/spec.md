@@ -1,6 +1,6 @@
 # 02. First Claude call
 
-Status: **implemented, in review** (approved 24 December 2026)
+Status: **accepted** (approved 24 December, accepted 26 December 2026)
 
 API facts, prices and versions below were checked in the official documentation on 23 December 2026.
 
