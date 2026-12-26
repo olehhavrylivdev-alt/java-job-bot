@@ -12,6 +12,7 @@ import com.anthropic.models.messages.ContentBlock;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputTokensDetails;
+import com.anthropic.models.messages.RefusalStopDetails;
 import com.anthropic.models.messages.StopReason;
 import com.anthropic.models.messages.TextBlock;
 
@@ -55,8 +56,7 @@ class AnthropicClaudeClient implements ClaudeClient {
         // A list of what is accepted: a stop reason added later must not pass as a full answer.
         StopReason stopReason = message.stopReason().orElse(null);
         if (!StopReason.END_TURN.equals(stopReason)) {
-            throw new ClaudeException(ClaudeException.Reason.NO_ANSWER,
-                    "Claude stopped without an answer: " + stopReason, usage, null);
+            throw unfinished(message, stopReason, usage);
         }
 
         // By type: thinking blocks can come before the text, and the text can be split into several blocks.
@@ -64,7 +64,32 @@ class AnthropicClaudeClient implements ClaudeClient {
                 .flatMap((ContentBlock block) -> block.text().stream())
                 .map(TextBlock::text)
                 .collect(Collectors.joining());
+        // An empty string would look like a finished, very short answer.
+        if (text.isBlank()) {
+            throw new ClaudeException(ClaudeException.Reason.NO_ANSWER,
+                    "Claude ended its turn without text", usage, null);
+        }
         return new ClaudeResponse(text, message.model().asString(), usage);
+    }
+
+    // The usage goes with the error, because such a call is paid for. Some refusals are free and no field
+    // says which, so the cost of a refusal is an upper limit.
+    private static ClaudeException unfinished(Message message, StopReason stopReason, ClaudeUsage usage) {
+        if (StopReason.MAX_TOKENS.equals(stopReason)
+                || StopReason.MODEL_CONTEXT_WINDOW_EXCEEDED.equals(stopReason)) {
+            return new ClaudeException(ClaudeException.Reason.TRUNCATED,
+                    "Claude's answer was cut off: " + stopReason, usage, null);
+        }
+        if (StopReason.REFUSAL.equals(stopReason)) {
+            String category = message.stopDetails()
+                    .flatMap(RefusalStopDetails::category)
+                    .map(RefusalStopDetails.Category::asString)
+                    .orElse("not given");
+            return new ClaudeException(ClaudeException.Reason.REFUSED,
+                    "Claude refused to answer, category: " + category, usage, null);
+        }
+        return new ClaudeException(ClaudeException.Reason.NO_ANSWER,
+                "Claude stopped without an answer: " + stopReason, usage, null);
     }
 
     // Checked before the request: an answer whose cost cannot be computed would be paid for and lost.

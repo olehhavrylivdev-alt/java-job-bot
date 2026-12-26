@@ -127,7 +127,7 @@ class AnthropicClaudeClientTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"pause_turn", "a_reason_added_next_year"})
+    @ValueSource(strings = {"pause_turn", "tool_use", "stop_sequence", "schema_enforcement_failed", "a_reason_added_next_year"})
     void anAnswerThatDidNotEndItsTurnIsNotReturned(String stopReason) {
         api.willAnswer(message(stopReason, """
                 {"type": "text", "text": "Hel"}
@@ -143,10 +143,76 @@ class AnthropicClaudeClientTest {
                 assertThat(usage.costUsd()).isEqualByComparingTo("0.00035"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"max_tokens", "model_context_window_exceeded"})
+    void aCutOffAnswerIsTruncatedAndItsTextIsNotReturned(String stopReason) {
+        api.willAnswer(message(stopReason, """
+                {"type": "text", "text": "Dear hiring mana"}
+                """, """
+                {"input_tokens": 1000, "output_tokens": 500}
+                """));
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> client.send(REQUEST));
+
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.TRUNCATED);
+        assertThat(error.getMessage()).doesNotContain("Dear hiring mana");
+        assertThat(error.usage()).hasValueSatisfying(usage ->
+                assertThat(usage.costUsd()).isEqualByComparingTo("0.00035"));
+    }
+
+    @Test
+    void aRefusalNamesItsCategoryAndKeepsItsCost() {
+        api.willAnswer(refusal("""
+                {"type": "refusal", "category": "cyber", "explanation": "Declined."}
+                """));
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> client.send(REQUEST));
+
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.REFUSED);
+        assertThat(error).hasMessageContaining("cyber");
+        assertThat(error.usage()).hasValueSatisfying(usage -> {
+            assertThat(usage.inputTokens()).isEqualTo(1000);
+            assertThat(usage.costUsd()).isEqualByComparingTo("0.00035");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "{\"type\": \"refusal\", \"category\": null, \"explanation\": null}"})
+    void aRefusalWithoutACategoryIsStillARefusal(String stopDetails) {
+        api.willAnswer(refusal(stopDetails));
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> client.send(REQUEST));
+
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.REFUSED);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "",
+            "{\"type\": \"thinking\", \"thinking\": \"Hm.\", \"signature\": \"c2ln\"}",
+            "{\"type\": \"text\", \"text\": \" \"}"})
+    void anEndedTurnWithoutTextIsNotAnAnswer(String contentBlocks) {
+        api.willAnswer(message("end_turn", contentBlocks, """
+                {"input_tokens": 1000, "output_tokens": 500}
+                """));
+
+        ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> client.send(REQUEST));
+
+        assertThat(error.reason()).isEqualTo(ClaudeException.Reason.NO_ANSWER);
+        assertThat(error.usage()).hasValueSatisfying(usage ->
+                assertThat(usage.costUsd()).isEqualByComparingTo("0.00035"));
+    }
+
     private AnthropicClaudeClient clientWithKey(String apiKey) {
         var price = new ModelPrice(new BigDecimal("0.10"), new BigDecimal("0.50"), null);
         return new AnthropicClaudeClient(new ClaudeProperties(
                 apiKey, api.url(), Duration.ofSeconds(5), 0, Map.of("claude-haiku-5-5", price)));
+    }
+
+    private static String refusal(String stopDetails) {
+        return message("refusal", "", """
+                {"input_tokens": 1000, "output_tokens": 500}
+                """).replace("\"stop_sequence\": null", "\"stop_sequence\": null, \"stop_details\": " + stopDetails);
     }
 
     private static String message(String stopReason, String contentBlocks, String usage) {
