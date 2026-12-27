@@ -19,14 +19,16 @@ class ContactRedactor {
     // "UTC+2 (10.00-19.00)" is a time offset with working hours: one or two digits after the plus and
     // then a time range written with dots.
     private static final String NOT_A_TIME_OFFSET =
-            "(?!\\d{1,2}[\\p{Zs}().]{1,3}\\d{1,2}\\.\\d\\d\\p{Zs}?\\p{Pd})";
+            "(?!\\d{1,2}[\\p{Zs}\\p{Pd}().]{1,3}\\d{1,2}\\.\\d\\d\\p{Zs}?\\p{Pd})";
 
     // "+ 10 000-20 000" and "380 500 - 450 000" are money: both ends of the range are round. Phone numbers
     // can have round groups too, so each rule also asks for spacing that a number does not have.
     private static final String ROUND = "\\d{1,3}\\p{Zs}?[05]00";
     private static final String NOT_A_BONUS_RANGE =
             "(?!\\p{Zs}+" + ROUND + "\\p{Zs}?\\p{Pd}\\p{Zs}?" + ROUND + "(?!\\d))"
-                    + "(?!\\d{1,3}[05]00\\p{Pd}\\d{1,3}[05]00(?!\\d))";
+                    + "(?!\\d{1,3}[05]00\\p{Pd}\\d{1,3}[05]00(?!\\d))"
+                    // Thousands written right after the plus.
+                    + "(?!\\d{1,3}\\p{Zs}?000\\p{Zs}?\\p{Pd}\\p{Zs}?\\d{1,3}\\p{Zs}?000(?!\\d))";
     private static final String NOT_A_SPACED_RANGE =
             "(?!" + ROUND + "\\p{Zs}\\p{Pd}\\p{Zs}" + ROUND + "(?!\\d))";
 
