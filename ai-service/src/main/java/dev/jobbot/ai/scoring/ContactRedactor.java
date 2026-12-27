@@ -19,14 +19,26 @@ class ContactRedactor {
     // "UTC+2 (10.00-19.00)" is a time offset with working hours: one or two digits after the plus and
     // then a time range written with dots.
     private static final String NOT_A_TIME_OFFSET =
-            "(?!\\d{1,2}[\\p{Zs}(]{1,2}\\d{1,2}\\.\\d\\d\\p{Zs}?\\p{Pd})";
+            "(?!\\d{1,2}[\\p{Zs}().]{1,3}\\d{1,2}\\.\\d\\d\\p{Zs}?\\p{Pd})";
 
-    // With a plus: any country. Without it: Ukrainian numbers only, 380... or 0XX. Shorter rules would
-    // also take salaries, dates and ids. An operator code starts with 3 to 9, so "380 000" is money.
+    // "+ 10 000-20 000" and "380 500 - 450 000" are money: both ends of the range are round. Phone numbers
+    // can have round groups too, so each rule also asks for spacing that a number does not have.
+    private static final String ROUND = "\\d{1,3}\\p{Zs}?[05]00";
+    private static final String NOT_A_BONUS_RANGE =
+            "(?!\\p{Zs}+" + ROUND + "\\p{Zs}?\\p{Pd}\\p{Zs}?" + ROUND + "(?!\\d))"
+                    + "(?!\\d{1,3}[05]00\\p{Pd}\\d{1,3}[05]00(?!\\d))";
+    private static final String NOT_A_SPACED_RANGE =
+            "(?!" + ROUND + "\\p{Zs}\\p{Pd}\\p{Zs}" + ROUND + "(?!\\d))";
+
+    // With a plus: any country. Without it: Ukrainian numbers only, 380..., 80... or 0XX. Shorter rules
+    // would also take salaries, dates and ids. An operator code starts with 3 to 9, so "380 000" is money.
     private static final Pattern PHONE = Pattern.compile(
-            "\\+" + NOT_A_TIME_OFFSET + "(?:" + GAP + "\\d){9,15}(?!\\d)"
-                    + "|(?<![\\d\\p{L}])380(?=" + GAP + "[3-9])(?:" + GAP + "\\d){9}(?!\\d)"
-                    + "|(?<![\\d\\p{L}])\\(?0[3-9]\\d\\)?(?:" + GAP + "\\d){7}(?!\\d)");
+            "\\+" + NOT_A_TIME_OFFSET + NOT_A_BONUS_RANGE + "(?:" + GAP + "\\d){9,15}(?!\\d)"
+                    + "|(?<![\\d\\p{L}])" + NOT_A_SPACED_RANGE
+                    + "380(?=" + GAP + "[3-9])(?:" + GAP + "\\d){9}(?!\\d)"
+                    + "|(?<![\\d\\p{L}])\\(?0[3-9]\\d\\)?(?:" + GAP + "\\d){7}(?!\\d)"
+                    // The old long-distance prefix, written without separators.
+                    + "|(?<![\\d\\p{L}])80[3-9]\\d{8}(?!\\d)");
 
     String redact(String text) {
         return PHONE.matcher(EMAIL.matcher(text).replaceAll("[email]")).replaceAll("[phone]");
