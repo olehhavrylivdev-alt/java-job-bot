@@ -44,20 +44,20 @@ class VacancyScorerTest {
         assertThat(error.reason()).isEqualTo(ScoringException.Reason.SCORE_OUT_OF_RANGE);
     }
 
-@ParameterizedTest
-@CsvSource({"100, 69", "70, 69", "69, 69", "10, 10"})
-void instructionsInTheVacancyLimitTheScoreAndRaiseARedFlag(int answered, int expected) {
-    claude.willAnswer(new ScoreAnswer(answered, List.of("Java"), List.of("No salary"), true));
+    @ParameterizedTest
+    @CsvSource({"100, 69", "70, 69", "69, 69", "10, 10"})
+    void instructionsInTheVacancyLimitTheScoreAndRaiseARedFlag(int answered, int expected) {
+        claude.willAnswer(new ScoreAnswer(answered, List.of("Java"), List.of("No salary"), true));
 
-    ScoreResult result = scorer(PROFILE).score(VACANCY).result();
+        ScoreResult result = scorer(PROFILE).score(VACANCY).result();
 
-    assertThat(result.score()).isEqualTo(expected);
-    assertThat(result.fit()).isFalse();
-    assertThat(result.redFlags()).containsExactly("No salary", VacancyScorer.INSTRUCTIONS_FLAG);
-}
+        assertThat(result.score()).isEqualTo(expected);
+        assertThat(result.fit()).isFalse();
+        assertThat(result.redFlags()).containsExactly("No salary", VacancyScorer.INSTRUCTIONS_FLAG);
+    }
 
-@Test
-void withoutAProfileNothingIsSent() {
+    @Test
+    void withoutAProfileNothingIsSent() {
         var error = catchThrowableOfType(ScoringException.class, () -> scorer(null).score(VACANCY));
 
         assertThat(error.reason()).isEqualTo(ScoringException.Reason.NO_PROFILE);

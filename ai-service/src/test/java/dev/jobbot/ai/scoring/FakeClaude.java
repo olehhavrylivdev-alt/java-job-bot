@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import dev.jobbot.ai.claude.ClaudeClient;
+import dev.jobbot.ai.claude.ClaudeException;
 import dev.jobbot.ai.claude.ClaudeRequest;
 import dev.jobbot.ai.claude.ClaudeResponse;
 import dev.jobbot.ai.claude.ClaudeTypedResponse;
@@ -15,6 +16,12 @@ class FakeClaude implements ClaudeClient {
 
     ClaudeRequest request;
     private ScoreAnswer answer = new ScoreAnswer(50, List.of(), List.of(), false);
+
+    private ClaudeException failure;
+
+    void willFail(ClaudeException failure) {
+        this.failure = failure;
+    }
 
     void willAnswer(ScoreAnswer answer) {
         this.answer = answer;
@@ -28,6 +35,9 @@ class FakeClaude implements ClaudeClient {
     @Override
     public <T> ClaudeTypedResponse<T> send(ClaudeRequest request, Class<T> answerType) {
         this.request = request;
+        if (failure != null) {
+            throw failure;
+        }
         return new ClaudeTypedResponse<>(answerType.cast(answer), request.model(), USAGE);
     }
 }
