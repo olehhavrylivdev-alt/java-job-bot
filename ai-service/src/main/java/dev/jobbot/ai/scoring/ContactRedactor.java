@@ -27,8 +27,9 @@ class ContactRedactor {
     private static final String NOT_A_BONUS_RANGE =
             "(?!\\p{Zs}+" + ROUND + "\\p{Zs}?\\p{Pd}\\p{Zs}?" + ROUND + "(?!\\d))"
                     + "(?!\\d{1,3}[05]00\\p{Pd}\\d{1,3}[05]00(?!\\d))"
-                    // Thousands written right after the plus.
-                    + "(?!\\d{1,3}\\p{Zs}?000\\p{Zs}?\\p{Pd}\\p{Zs}?\\d{1,3}\\p{Zs}?000(?!\\d))";
+                    // Written right after the plus, one end of the range must be whole thousands.
+                    + "(?!" + ROUND + "\\p{Zs}?\\p{Pd}\\p{Zs}?\\d{1,3}\\p{Zs}?000(?!\\d))"
+                    + "(?!\\d{1,3}\\p{Zs}?000\\p{Zs}?\\p{Pd}\\p{Zs}?" + ROUND + "(?!\\d))";
     private static final String NOT_A_SPACED_RANGE =
             "(?!" + ROUND + "\\p{Zs}\\p{Pd}\\p{Zs}" + ROUND + "(?!\\d))";
 
@@ -39,6 +40,8 @@ class ContactRedactor {
                     + "|(?<![\\d\\p{L}])" + NOT_A_SPACED_RANGE
                     + "380(?=" + GAP + "[3-9])(?:" + GAP + "\\d){9}(?!\\d)"
                     + "|(?<![\\d\\p{L}])\\(?0[3-9]\\d\\)?(?:" + GAP + "\\d){7}(?!\\d)"
+                    // The operator code alone in brackets: 0(67) 123-45-67.
+                    + "|(?<![\\d\\p{L}])0\\p{Zs}?\\([3-9]\\d\\)(?:" + GAP + "\\d){7}(?!\\d)"
                     // The old long-distance prefix, written without separators.
                     + "|(?<![\\d\\p{L}])80[3-9]\\d{8}(?!\\d)");
 
