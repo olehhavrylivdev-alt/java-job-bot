@@ -1,6 +1,6 @@
 # 03. Vacancy scoring
 
-Status: **implemented, in review** (approved 27 December 2026)
+Status: **accepted** (27 December 2026)
 
 API facts below were checked in the official documentation on 27 December 2026. That the SDK derives a JSON schema from a Java `record` was checked with 3.27.0, without calling the API.
 
