@@ -43,9 +43,11 @@ jobs:
             4. Scope: code or dependencies the specification does not ask for.
 
             The author is learning this stack, so for each finding explain why it matters.
+            You cannot run code here: judge behaviour by reading it, and say what you could not verify.
             Report only problems you verified in the code. Do not comment on style.
             Put specific findings in inline comments and finish with one short summary comment.
           claude_args: |
             --model claude-sonnet-5-6
             --max-turns 30
+            --permission-mode dontAsk
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
