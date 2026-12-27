@@ -1,7 +1,9 @@
 package dev.jobbot.ai.scoring;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -18,6 +20,14 @@ class ContactRedactorTest {
             """)
     void anEmailAddressIsReplaced(String text, String redacted) {
         assertThat(redactor.redact(text)).isEqualTo(redacted);
+    }
+
+    // Vacancy text is written by strangers: no input may break the pattern matching.
+    @Test
+    void aVeryLongDottedAddressDoesNotOverflowTheStack() {
+        String text = "x@" + "a.".repeat(10_000) + "com";
+
+        assertThatCode(() -> redactor.redact(text)).doesNotThrowAnyException();
     }
 
     // Numbers below are made up.

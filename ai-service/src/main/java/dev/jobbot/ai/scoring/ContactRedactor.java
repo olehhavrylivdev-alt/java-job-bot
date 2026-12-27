@@ -8,8 +8,10 @@ import java.util.regex.Pattern;
  */
 class ContactRedactor {
 
-    private static final Pattern EMAIL = Pattern.compile("[\\p{L}\\p{N}._%+-]+@[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+)*"
-            + "\\.\\p{L}{2,}");
+    // The bound matters: Java matches an unbounded group by recursion, and a long address overflows the stack.
+    private static final Pattern EMAIL = Pattern.compile(
+            "[\\p{L}\\p{N}._%+-]+@[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+){0,10}"
+                    + "\\.\\p{L}{2,}");
 
     // Spaces of any kind, dashes of any kind, brackets and dots, as people write numbers.
     private static final String GAP = "[\\p{Zs}\\p{Pd}().]{0,3}";
