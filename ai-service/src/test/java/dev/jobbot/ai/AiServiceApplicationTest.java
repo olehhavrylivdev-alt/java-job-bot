@@ -18,7 +18,8 @@ import dev.jobbot.ai.claude.ClaudeRequest;
 
 // An empty key, whatever the developer's environment holds, and an address that cannot reach Anthropic.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"jobbot.claude.api-key=", "jobbot.claude.base-url=http://127.0.0.1:1"})
+        properties = {"jobbot.claude.api-key=", "jobbot.claude.base-url=http://127.0.0.1:1",
+                "jobbot.profile-file=target/no-profile.yaml"})
 @AutoConfigureRestTestClient
 @ExtendWith(OutputCaptureExtension.class)
 class AiServiceApplicationTest {
@@ -43,8 +44,13 @@ class AiServiceApplicationTest {
         assertThat(output).contains("WARN", "ANTHROPIC_API_KEY is not set");
     }
 
-    @Test
-    void theClientFromTheContextRefusesToCallWithoutAKey() {
+@Test
+void startsWithoutAProfileAndSaysSo(CapturedOutput output) {
+    assertThat(output).contains("WARN", "No profile file at");
+}
+
+@Test
+void theClientFromTheContextRefusesToCallWithoutAKey() {
         var request = new ClaudeRequest("claude-haiku-5-5", "Answer in one word.", "Say hello.", 16);
 
         ClaudeException error = catchThrowableOfType(ClaudeException.class, () -> claudeClient.send(request));

@@ -40,6 +40,10 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <!-- No test reads the developer's real profile. -->
+                    <systemPropertyVariables>
+                        <jobbot.profile-file>target/no-profile.yaml</jobbot.profile-file>
+                    </systemPropertyVariables>
                     <environmentVariables>
                         <ANTHROPIC_LOG>debug</ANTHROPIC_LOG>
                     </environmentVariables>

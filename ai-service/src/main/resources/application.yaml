@@ -11,6 +11,8 @@ management:
       show-components: always
 
 jobbot:
+  # Relative to ai-service/, where spring-boot:run starts.
+  profile-file: ${JOBBOT_PROFILE:../profile.yaml}
   claude:
     api-key: ${ANTHROPIC_API_KEY:}
     base-url: https://api.anthropic.com
