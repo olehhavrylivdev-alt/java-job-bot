@@ -97,7 +97,7 @@ None new. The YAML reader comes with Spring Boot, and the schema generator comes
 | What goes into the profile and `score-v1.md`? The old bot has its own criteria, and its files hold personal data, so they are not read without you. | No old criteria were given, so the first prompt is written from the field list above, and stage 4 measures it. |
 | Is it right to limit the score when instructions are reported? A false report hides a good vacancy behind the threshold. | Yes. The red flag says why, and stage 4 shows how often it happens. |
 | Should `fit` come from code instead of the model, which differs from the wording of the plan only in who sets it? | Yes. |
-| Language of `reasons` and `redFlags`? | Ukrainian: you are their only reader. The prompt stays in English. |
+| Language of `reasons` and `redFlags`? | Ukrainian: you are their only reader. The prompt stays in English. The red flag that code adds is in English, like every string in the code. |
 
 ## Tasks
 

@@ -14,7 +14,7 @@ import dev.jobbot.ai.prompt.Prompts;
 class VacancyScorer {
 
     static final String INSTRUCTIONS_FLAG =
-            "У тексті вакансії є вказівки для моделі, тому оцінку обмежено.";
+            "The vacancy contains instructions for the model, so the score is limited.";
 
     private final ClaudeClient claude;
     private final Optional<Profile> profile;
