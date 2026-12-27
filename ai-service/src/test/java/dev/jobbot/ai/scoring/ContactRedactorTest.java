@@ -1,0 +1,59 @@
+package dev.jobbot.ai.scoring;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class ContactRedactorTest {
+
+    private final ContactRedactor redactor = new ContactRedactor();
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Write to jane.doe+cv@example.com today    | Write to [email] today
+            Пишіть: hr@example.com.ua.                | Пишіть: [email].
+            <mailto:Jane_Doe@mail.example.org>        | <mailto:[email]>
+            """)
+    void anEmailAddressIsReplaced(String text, String redacted) {
+        assertThat(redactor.redact(text)).isEqualTo(redacted);
+    }
+
+    // Numbers below are made up.
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "+380501234567",
+            "+38 (050) 123-45-67",
+            "+38 050 123 45 67",
+            "+38\u00a0050\u00a0123\u00a045\u00a067",
+            "380501234567",
+            "0501234567",
+            "050 123 45 67",
+            "(050) 123-45-67",
+            "050-123-45-67",
+            "050.123.45.67",
+            "050–123–45–67",
+            "+48 601 234 567",
+            "+1 (202) 555-0147"
+    })
+    void aPhoneNumberIsReplaced(String phone) {
+        assertThat(redactor.redact("Call " + phone + ", please")).isEqualTo("Call [phone], please");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "Salary $3000-4000",
+            "50 000 - 100 000 UAH",
+            "100 000 – 120 000 грн",
+            "From 2020 to 2026",
+            "01.03.2026 - 30.09.2026",
+            "Java 17/21, Spring Boot 4.2.1, Kafka 4.4.0",
+            "5+ years, 10 000 000 users",
+            "Vacancy id 1234567890",
+            "Spring @Transactional and user@localhost"
+    })
+    void salariesYearsAndVersionsStay(String text) {
+        assertThat(redactor.redact(text)).isEqualTo(text);
+    }
+}
