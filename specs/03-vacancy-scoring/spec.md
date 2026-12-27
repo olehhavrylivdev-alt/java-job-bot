@@ -88,7 +88,7 @@ None new. The YAML reader comes with Spring Boot, and the schema generator comes
 - **Contacts are removed in one place, from every text, just before the request is built.** Leaving the fields out of `Profile` does not stop a phone number typed into `headline` or a recruiter's address inside a vacancy. Not from the finished JSON: there a line break is written as `\n`, and a number after it would look like a part of a word.
 - **The profile is read explicitly, not through `spring.config.import`.** An imported file could override any setting of the service, and tests would pick up the real profile.
 - **The Claude errors are not logged with their cause.** An SDK or parsing error can quote the answer. The endpoint logs the reason only. This settles the question stage 2 left open.
-- **The endpoint has no login, so the service listens on localhost.** It accepts only `application/json`, which a web page on another site cannot send without permission. Stage 7 removes it.
+- **The endpoint has no login, so the service listens on localhost.** It accepts only `application/json`, which a web page on another site cannot send without permission. The `Host` header is not checked, so DNS rebinding is not covered. Stage 7 removes it.
 
 ## Questions settled at approval
 

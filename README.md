@@ -2,7 +2,7 @@
 
 A job search assistant built on Java 21, Spring Boot and the Claude API. It collects vacancies, filters them with rules, scores the rest with Claude, drafts a cover letter and lets a human decide whether to apply.
 
-**Status:** stage 2 of 15, the first Claude call. See the [plan](docs/plan.md).
+**Status:** stage 3 of 15, vacancy scoring. See the [plan](docs/plan.md).
 
 ## Modules
 
@@ -56,6 +56,26 @@ $env:ANTHROPIC_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host "Cla
 
 A sign-in made with `ant auth login` is not used, on purpose: the service takes only the key you gave it.
 
+## Score a vacancy
+
+Copy `profile.example.yaml` to `profile.yaml` and describe yourself. Git ignores the copy. Leave out names and contacts: the profile is sent to Claude. To keep the file elsewhere, set `JOBBOT_PROFILE` to its path.
+
+With the key set, start ai-service and send it a vacancy. The call costs money. The endpoint is temporary, has no login and listens on this computer only.
+
+```powershell
+$body = @{ title = "Junior Java developer"; company = "Example Ltd"; location = "Remote"; description = "Spring Boot, PostgreSQL, one year of experience." } | ConvertTo-Json
+```
+
+```powershell
+$answer = Invoke-WebRequest http://127.0.0.1:8081/api/scoring/preview -UseBasicParsing -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($body))
+```
+
+The reasons are in Ukrainian, and Windows PowerShell reads the answer in the wrong encoding unless told otherwise:
+
+```powershell
+[Text.Encoding]::UTF8.GetString($answer.RawContentStream.ToArray())
+```
+
 ### Live test
 
 It calls the real API, so it costs money (well under one cent) and runs only when asked. In the same terminal:
@@ -65,7 +85,7 @@ $env:JOBBOT_LIVE_TEST = "true"
 ```
 
 ```powershell
-.\mvnw.cmd -pl ai-service test "-Dtest=ClaudeLiveTest"
+.\mvnw.cmd -pl ai-service test "-Dtest=*LiveTest"
 ```
 
 Then switch it off again, or every later `verify` in that terminal pays for it too:
