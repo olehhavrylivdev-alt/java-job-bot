@@ -18,7 +18,7 @@ Everything else is a nit.
 
 ## Evidence
 
-Every finding names a file and line and says what goes wrong with which input. Read the code before claiming how it behaves; a guess from a name is not a finding. The author is learning this stack, so add why it matters.
+Every finding names a file and line and says what goes wrong with which input. Read the code before claiming how it behaves; a guess from a name is not a finding. Do not prove a delay by waiting for it: judge timeouts, retries and pauses from the code, or set them to about a second in a probe. The author is learning this stack, so add why it matters.
 
 ## Skip
 
