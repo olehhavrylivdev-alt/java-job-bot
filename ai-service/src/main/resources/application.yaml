@@ -9,3 +9,22 @@ management:
   endpoint:
     health:
       show-components: always
+
+jobbot:
+  claude:
+    api-key: ${ANTHROPIC_API_KEY:}
+    base-url: https://api.anthropic.com
+    timeout: 60s
+    max-retries: 2
+    models:
+      # USD per million tokens, checked 23 December 2026.
+      claude-haiku-5-5:
+        input: 0.10
+        output: 0.50
+        long-prompt:
+          above-tokens: 100000
+          input: 0.50
+          output: 2.50
+      claude-sonnet-5-6:
+        input: 2.00
+        output: 10.00

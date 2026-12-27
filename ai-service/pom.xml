@@ -14,6 +14,10 @@
 
     <dependencies>
         <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
@@ -30,6 +34,17 @@
 
     <build>
         <plugins>
+            <!-- The worst case for the log: at debug level the SDK prints whole requests and answers. The client
+                 switches that off, and with this variable every "nothing private in the log" test proves it. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <environmentVariables>
+                        <ANTHROPIC_LOG>debug</ANTHROPIC_LOG>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
