@@ -16,11 +16,16 @@ class ContactRedactor {
     // Spaces of any kind, dashes of any kind, brackets and dots, as people write numbers.
     private static final String GAP = "[\\p{Zs}\\p{Pd}().]{0,3}";
 
+    // "UTC+2 (10.00-19.00)" is a time offset with working hours: one or two digits after the plus and
+    // then a time range written with dots.
+    private static final String NOT_A_TIME_OFFSET =
+            "(?!\\d{1,2}[\\p{Zs}(]{1,2}\\d{1,2}\\.\\d\\d\\p{Zs}?\\p{Pd})";
+
     // With a plus: any country. Without it: Ukrainian numbers only, 380... or 0XX. Shorter rules would
-    // also take salaries, dates and ids.
+    // also take salaries, dates and ids. An operator code starts with 3 to 9, so "380 000" is money.
     private static final Pattern PHONE = Pattern.compile(
-            "\\+(?:" + GAP + "\\d){9,15}(?!\\d)"
-                    + "|(?<![\\d\\p{L}])380(?:" + GAP + "\\d){9}(?!\\d)"
+            "\\+" + NOT_A_TIME_OFFSET + "(?:" + GAP + "\\d){9,15}(?!\\d)"
+                    + "|(?<![\\d\\p{L}])380(?=" + GAP + "[3-9])(?:" + GAP + "\\d){9}(?!\\d)"
                     + "|(?<![\\d\\p{L}])\\(?0[3-9]\\d\\)?(?:" + GAP + "\\d){7}(?!\\d)");
 
     String redact(String text) {

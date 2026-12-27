@@ -17,8 +17,11 @@ class ContactRedactorTest {
             Write to jane.doe+cv@example.com today    | Write to [email] today
             Пишіть: hr@example.com.ua.                | Пишіть: [email].
             <mailto:Jane_Doe@mail.example.org>        | <mailto:[email]>
+            UTC +380501234567                         | UTC [phone]
+            Meet +48 601 234 567                      | Meet [phone]
+            CET +48 601 234 567                       | CET [phone]
             """)
-    void anEmailAddressIsReplaced(String text, String redacted) {
+    void aContactInsideATextIsReplaced(String text, String redacted) {
         assertThat(redactor.redact(text)).isEqualTo(redacted);
     }
 
@@ -61,6 +64,9 @@ class ContactRedactorTest {
             "Java 17/21, Spring Boot 4.2.1, Kafka 4.4.0",
             "5+ years, 10 000 000 users",
             "Vacancy id 1234567890",
+            "UTC+2 (10.00-19.00)",
+            "gmt +3 10.00 - 19.00",
+            "380 000 - 420 000",
             "Spring @Transactional and user@localhost"
     })
     void salariesYearsAndVersionsStay(String text) {
