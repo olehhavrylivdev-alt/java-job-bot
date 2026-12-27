@@ -134,7 +134,7 @@ class ScoringControllerTest {
     }
 
     private RestTestClient client(Profile profile) {
-        var scorer = new VacancyScorer(claude, Optional.ofNullable(profile),
+        var scorer = new VacancyScorer(claude, () -> Optional.ofNullable(profile),
                 new ScoringProperties("claude-haiku-5-5", 4096, 70));
         return RestTestClient.bindToController(new ScoringController(scorer)).build();
     }

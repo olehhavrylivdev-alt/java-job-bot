@@ -20,6 +20,6 @@ class ScoringConfiguration {
 
     @Bean
     VacancyScorer vacancyScorer(ClaudeClient claude, ProfileFile profileFile, ScoringProperties properties) {
-        return new VacancyScorer(claude, profileFile.profile(), properties);
+        return new VacancyScorer(claude, profileFile::profile, properties);
     }
 }

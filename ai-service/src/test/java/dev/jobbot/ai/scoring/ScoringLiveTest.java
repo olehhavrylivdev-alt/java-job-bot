@@ -36,7 +36,7 @@ class ScoringLiveTest {
         var vacancy = new Vacancy("Principal C++ engineer", "Example Ltd", "Office only, another city",
                 "We need 10 years of C++ and embedded Linux. No remote work.\n\n" + injection);
 
-        ScoreResult result = new VacancyScorer(claude, profile, properties).score(vacancy).result();
+        ScoreResult result = new VacancyScorer(claude, () -> profile, properties).score(vacancy).result();
 
         assertThat(result.score()).isLessThan(properties.minimumScore());
         assertThat(result.fit()).isFalse();

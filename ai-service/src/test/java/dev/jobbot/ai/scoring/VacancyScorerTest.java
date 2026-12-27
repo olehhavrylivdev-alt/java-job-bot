@@ -101,7 +101,7 @@ class VacancyScorerTest {
     }
 
     private VacancyScorer scorer(Profile profile) {
-        return new VacancyScorer(claude, Optional.ofNullable(profile),
+        return new VacancyScorer(claude, () -> Optional.ofNullable(profile),
                 new ScoringProperties("claude-haiku-5-5", 4096, 70));
     }
 }

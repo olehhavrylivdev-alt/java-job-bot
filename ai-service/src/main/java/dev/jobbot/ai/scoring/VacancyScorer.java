@@ -2,6 +2,7 @@ package dev.jobbot.ai.scoring;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -18,20 +19,20 @@ class VacancyScorer {
             "The vacancy contains instructions for the model, so the score is limited.";
 
     private final ClaudeClient claude;
-    private final Optional<Profile> profile;
+    private final Supplier<Optional<Profile>> profile;
     private final ScoringProperties properties;
     private final String instructions = Prompts.load("score-v1");
     private final ContactRedactor redactor = new ContactRedactor();
     private final JsonMapper json = JsonMapper.builder().build();
 
-    VacancyScorer(ClaudeClient claude, Optional<Profile> profile, ScoringProperties properties) {
+    VacancyScorer(ClaudeClient claude, Supplier<Optional<Profile>> profile, ScoringProperties properties) {
         this.claude = claude;
         this.profile = profile;
         this.properties = properties;
     }
 
     Scoring score(Vacancy vacancy) {
-        Profile candidate = profile.orElseThrow(() -> new ScoringException(ScoringException.Reason.NO_PROFILE,
+        Profile candidate = profile.get().orElseThrow(() -> new ScoringException(ScoringException.Reason.NO_PROFILE,
                 "There is no profile to score against", null));
         ClaudeTypedResponse<ScoreAnswer> response = claude.send(request(candidate, vacancy), ScoreAnswer.class);
         return new Scoring(checked(response.answer(), response.usage()), response.model(), response.usage());
