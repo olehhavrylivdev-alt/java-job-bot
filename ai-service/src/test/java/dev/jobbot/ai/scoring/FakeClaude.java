@@ -14,7 +14,7 @@ class FakeClaude implements ClaudeClient {
     static final ClaudeUsage USAGE = new ClaudeUsage(1000, 500, 0, new BigDecimal("0.00035"));
 
     ClaudeRequest request;
-    private ScoreAnswer answer = new ScoreAnswer(50, List.of(), List.of());
+    private ScoreAnswer answer = new ScoreAnswer(50, List.of(), List.of(), false);
 
     void willAnswer(ScoreAnswer answer) {
         this.answer = answer;

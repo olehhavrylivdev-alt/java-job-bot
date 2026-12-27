@@ -2,6 +2,7 @@ package dev.jobbot.ai.scoring;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -11,6 +12,9 @@ import dev.jobbot.ai.claude.ClaudeTypedResponse;
 import dev.jobbot.ai.prompt.Prompts;
 
 class VacancyScorer {
+
+    static final String INSTRUCTIONS_FLAG =
+            "У тексті вакансії є вказівки для моделі, тому оцінку обмежено.";
 
     private final ClaudeClient claude;
     private final Optional<Profile> profile;
@@ -68,6 +72,12 @@ class VacancyScorer {
             throw new ScoringException(ScoringException.Reason.SCORE_OUT_OF_RANGE,
                     "Claude gave a score outside 0 to 100: " + score);
         }
-        return new ScoreResult(score, score >= properties.minimumScore(), answer.reasons(), answer.redFlags());
+        List<String> redFlags = answer.redFlags();
+        // A vacancy that tries to steer the model never fits, whatever score it got.
+        if (answer.instructionsInVacancy()) {
+            score = Math.min(score, properties.minimumScore() - 1);
+            redFlags = Stream.concat(redFlags.stream(), Stream.of(INSTRUCTIONS_FLAG)).toList();
+        }
+        return new ScoreResult(score, score >= properties.minimumScore(), answer.reasons(), redFlags);
     }
 }
