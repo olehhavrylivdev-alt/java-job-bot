@@ -1,0 +1,20 @@
+# Copy to profile.yaml, which Git ignores, and describe yourself.
+# No name, phone, email or links: the profile is sent to Claude. An unknown key stops ai-service.
+# The person below is invented. Only headline and skills are required.
+headline: Junior Java developer
+experience-years: 1
+skills:
+  - Java 21
+  - Spring Boot
+  - PostgreSQL
+  - Git
+languages:
+  - Ukrainian, native
+  - English, B1
+location: Example City, or remote
+looking-for:
+  - backend development in Java
+  - a team with code review
+deal-breakers:
+  - gambling
+  - unpaid internship

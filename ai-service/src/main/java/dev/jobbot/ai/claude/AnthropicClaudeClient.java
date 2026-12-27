@@ -21,9 +21,27 @@ import com.anthropic.models.messages.RefusalStopDetails;
 import com.anthropic.models.messages.StopReason;
 import com.anthropic.models.messages.TextBlock;
 
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.json.JsonMapper;
+
 class AnthropicClaudeClient implements ClaudeClient {
 
     private static final Logger log = LoggerFactory.getLogger(AnthropicClaudeClient.class);
+
+    // Strict: a missing, extra or converted value would look like something the model said.
+    private static final JsonMapper ANSWER_READER = JsonMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
+                    DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES,
+                    DeserializationFeature.FAIL_ON_NULL_CREATOR_PROPERTIES,
+                    DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
+            .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
+            .build();
+
+    private record Answer(String text, String model, ClaudeUsage usage) {
+    }
 
     private final AnthropicClient client;
     private final CostCalculator costCalculator;
@@ -53,11 +71,48 @@ class AnthropicClaudeClient implements ClaudeClient {
 
     @Override
     public ClaudeResponse send(ClaudeRequest request) {
+        Answer answer = call(request, params(request).build());
+        return new ClaudeResponse(answer.text(), answer.model(), answer.usage());
+    }
+
+    @Override
+    public <T> ClaudeTypedResponse<T> send(ClaudeRequest request, Class<T> answerType) {
+        // The SDK derives the schema. Reading the answer stays here, after the same stop reason checks.
+        Answer answer = call(request, params(request).outputConfig(answerType).build().rawParams());
+        return new ClaudeTypedResponse<>(read(answer, answerType), answer.model(), answer.usage());
+    }
+
+    private static MessageCreateParams.Builder params(ClaudeRequest request) {
+        return MessageCreateParams.builder()
+                .model(request.model())
+                .maxTokens(request.maxTokens())
+                .system(request.system())
+                .addUserMessage(request.userMessage());
+    }
+
+    // No cause on these errors: a parsing error quotes the answer it could not read.
+    private static <T> T read(Answer answer, Class<T> answerType) {
+        T value = null;
+        try {
+            value = ANSWER_READER.readValue(answer.text(), answerType);
+        } catch (JacksonException e) {
+            // Reported below together with the answer "null".
+        }
+        if (value == null) {
+            log.warn("Claude's answer does not match its schema: model={} type={}",
+                    answer.model(), answerType.getSimpleName());
+            throw new ClaudeException(ClaudeException.Reason.NO_ANSWER,
+                    "Claude's answer does not match " + answerType.getSimpleName(), answer.usage(), null);
+        }
+        return value;
+    }
+
+    private Answer call(ClaudeRequest request, MessageCreateParams params) {
         requireConfigured(request.model());
         long started = System.nanoTime();
         // Callers must not depend on SDK classes, so its errors stop here. It has already done the retries.
         try {
-            return ask(request, started);
+            return ask(request.model(), params, started);
         } catch (AnthropicInvalidDataException e) {
             // The API did answer, so the call may be paid for. The body and the SDK's message stay out of the log.
             log.warn("Claude sent an answer that cannot be read: model={} durationMs={}",
@@ -72,14 +127,9 @@ class AnthropicClaudeClient implements ClaudeClient {
         }
     }
 
-    private ClaudeResponse ask(ClaudeRequest request, long started) {
-        Message message = client.messages().create(MessageCreateParams.builder()
-                .model(request.model())
-                .maxTokens(request.maxTokens())
-                .system(request.system())
-                .addUserMessage(request.userMessage())
-                .build());
-        ClaudeUsage usage = usageOf(request.model(), message);
+    private Answer ask(String requestedModel, MessageCreateParams params, long started) {
+        Message message = client.messages().create(params);
+        ClaudeUsage usage = usageOf(requestedModel, message);
         // Before the stop reason is checked: an answer we reject is usually paid for too.
         logAnswer(message, usage, millisSince(started));
 
@@ -99,7 +149,7 @@ class AnthropicClaudeClient implements ClaudeClient {
             throw new ClaudeException(ClaudeException.Reason.NO_ANSWER,
                     "Claude ended its turn without text", usage, null);
         }
-        return new ClaudeResponse(text, message.model().asString(), usage);
+        return new Answer(text, message.model().asString(), usage);
     }
 
     // The usage goes with the error, because such a call is paid for. Some refusals are free and no field
