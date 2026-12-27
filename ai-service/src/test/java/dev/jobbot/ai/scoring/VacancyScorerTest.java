@@ -42,6 +42,7 @@ class VacancyScorerTest {
         var error = catchThrowableOfType(ScoringException.class, () -> scorer(PROFILE).score(VACANCY));
 
         assertThat(error.reason()).isEqualTo(ScoringException.Reason.SCORE_OUT_OF_RANGE);
+        assertThat(error.usage()).contains(FakeClaude.USAGE);
     }
 
     @ParameterizedTest

@@ -26,6 +26,15 @@ class ScoringControllerTest {
     private final FakeClaude claude = new FakeClaude();
 
     @Test
+    void aSuccessfulScoreLogsNothingPrivate(CapturedOutput output) {
+        claude.willAnswer(new ScoreAnswer(80, List.of("secret-reason"), List.of(), false));
+
+        post(PROFILE, vacancy("secret-title", "secret-description")).expectStatus().isOk();
+
+        assertThat(output).doesNotContain("secret-");
+    }
+
+    @Test
     void returnsTheScoreTheUsageAndTheCost() {
         claude.willAnswer(new ScoreAnswer(80, List.of("Java"), List.of(), false));
 

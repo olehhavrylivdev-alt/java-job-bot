@@ -9,6 +9,7 @@ import tools.jackson.databind.json.JsonMapper;
 import dev.jobbot.ai.claude.ClaudeClient;
 import dev.jobbot.ai.claude.ClaudeRequest;
 import dev.jobbot.ai.claude.ClaudeTypedResponse;
+import dev.jobbot.ai.claude.ClaudeUsage;
 import dev.jobbot.ai.prompt.Prompts;
 
 class VacancyScorer {
@@ -31,9 +32,9 @@ class VacancyScorer {
 
     Scoring score(Vacancy vacancy) {
         Profile candidate = profile.orElseThrow(() -> new ScoringException(ScoringException.Reason.NO_PROFILE,
-                "There is no profile to score against"));
+                "There is no profile to score against", null));
         ClaudeTypedResponse<ScoreAnswer> response = claude.send(request(candidate, vacancy), ScoreAnswer.class);
-        return new Scoring(checked(response.answer()), response.model(), response.usage());
+        return new Scoring(checked(response.answer(), response.usage()), response.model(), response.usage());
     }
 
     // Instructions and the profile are ours and go into system. The vacancy goes into the user message only.
@@ -66,11 +67,11 @@ class VacancyScorer {
     }
 
     // The schema guarantees a whole number, not its range. Not clamped: such an answer is not to be trusted.
-    private ScoreResult checked(ScoreAnswer answer) {
+    private ScoreResult checked(ScoreAnswer answer, ClaudeUsage usage) {
         int score = answer.score();
         if (score < 0 || score > 100) {
             throw new ScoringException(ScoringException.Reason.SCORE_OUT_OF_RANGE,
-                    "Claude gave a score outside 0 to 100: " + score);
+                    "Claude gave a score outside 0 to 100: " + score, usage);
         }
         List<String> redFlags = answer.redFlags();
         // A vacancy that tries to steer the model never fits, whatever score it got.
