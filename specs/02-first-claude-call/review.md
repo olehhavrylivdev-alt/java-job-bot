@@ -18,7 +18,7 @@
 
 - **Success is a list of one value.** Only `end_turn` with text returns. A stop reason added next year becomes `NO_ANSWER` instead of passing as a full answer.
 - **The price is checked before the request.** An unpriced model would be billed and its answer thrown away, because the cost cannot be computed.
-- **There is no retry loop in this code.** The SDK retries 429 and 5xx. With two retries and a 60 second timeout one call can take about three minutes, and a timed out attempt that Claude did answer is billed again.
+- **There is no retry loop in this code.** The SDK retries 429 and 5xx. With two retries and a 60 second timeout the three attempts can take about three minutes, and the pauses between them come on top: the SDK waits as long as the server's `Retry-After` header says, with no upper limit. Also, a timed out attempt that Claude did answer is billed again.
 - **A failed answer still costs money**, so its exception carries the tokens and the cost. For a refusal the cost is an upper limit.
 - **Thinking can use up the whole limit.** In the live run with a limit of 16 tokens all 16 went to thinking, so the truncated answer had no text at all.
 - **`ANTHROPIC_LOG` is switched off.** The SDK reads it even without `fromEnv()`, and its debug level prints whole requests. The tests run with `ANTHROPIC_LOG=debug` (see `ai-service/pom.xml`), so removing the line turns four of them red.

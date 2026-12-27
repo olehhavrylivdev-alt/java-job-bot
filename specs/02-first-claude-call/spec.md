@@ -113,7 +113,7 @@ No test dependency is added. The tests run a small HTTP server from the JDK (`co
 - **Prices live in configuration.** They change without the code changing. A model without prices is refused before the call, so no paid call has an unknown cost.
 - **The caller names the model and `maxTokens`.** Scoring and letters need different ones. `thinking` and `effort` are not sent, so the model uses its defaults. Haiku 5.5 may then think before it answers. The thinking counts toward `maxTokens` and is billed as output.
 - **`system` and `userMessage` are separate fields.** Instructions and untrusted vacancy text must never be glued into one string. Stage 3 builds on this.
-- **60 seconds per attempt, two retries.** The SDK's default timeout is 10 minutes. The worst case is now about three minutes. The known cost: if a request times out after Claude has already answered, the retry is billed again.
+- **60 seconds per attempt, two retries.** The SDK's default timeout is 10 minutes. The three attempts now take about three minutes at most, but the pauses between them come on top: the SDK waits as long as the server's `Retry-After` header says, with no upper limit. Stage 7 has to allow for that. The known cost: if a request times out after Claude has already answered, the retry is billed again.
 - **No streaming.** The answers here are short and nobody watches them appear.
 
 ## Questions settled at approval
